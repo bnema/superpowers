@@ -1,20 +1,20 @@
-# Slice Fix Subagent Prompt Template
+# Phase Fix Subagent Prompt Template
 
-Use this template when dispatching a fix subagent after a reviewable-slice review finds issues. A slice may be an original plan phase, part of a phase, or independent tasks from multiple phases selected by the controller's internal execution schedule.
+Use this template when dispatching a fix subagent after a phase review finds issues. The fix subagent addresses only the completed phase and its review findings.
 
 ```
 Task tool (general-purpose):
-  description: "Fix [Phase N | Slice name] review findings"
+  description: "Fix Phase N review findings"
   prompt: |
-    You are fixing review findings for [Phase N | Slice name]: [phase or slice name]
+    You are fixing review findings for Phase N: [phase name]
 
-    ## Slice Requirements
+    ## Phase Requirements
 
-    [FULL TEXT of slice requirements, including relevant phase/task text, sub-tasks, acceptance criteria, dependencies, and explicitly excluded scope]
+    [FULL TEXT of phase requirements, including phase/task text, sub-tasks, acceptance criteria, dependencies, and explicitly excluded scope]
 
-    ## Completed Slice Context
+    ## Completed Phase Context
 
-    [Reports from all sub-task implementers and any previous fix subagents]
+    [Reports from all sub-task implementers and any previous phase-fix subagents]
 
     ## Review Findings to Fix
 

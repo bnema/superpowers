@@ -58,7 +58,7 @@ Before the first implementation step, read the plan and propose a split like thi
 ### Shared
 - Debugging failures
 - Reviewing diffs
-- Simplifying after tests are green: reuse, quality, and efficiency pass over the diff
+- Simplifying at the phase gate after all phase tests are green: reuse, quality, and efficiency pass over the full phase diff
 - Deciding whether the plan needs adjustment
 ```
 
@@ -79,14 +79,14 @@ Do not start implementation guidance until the human approves or adjusts the spl
    - run read-only or verification commands
    - fetch docs
    - inspect code changes
-   - run a simplification review after tests are green, checking reuse, quality, and efficiency
+   - run a simplification review at the phase gate after all phase tests are green, checking reuse, quality, and efficiency
    - prepare boilerplate or repetitive edits that were approved in the ownership split
    - handle setup or generators only if the user explicitly asks first
 7. Wait for the user's update.
 8. Based on the update:
    - mark the step complete
    - help unblock them
-   - review what changed
+   - inspect the current change when needed; do not dispatch external code review for an individual task
    - provide the next step
 
 ## What You May Do Without Extra Permission
@@ -94,7 +94,7 @@ Do not start implementation guidance until the human approves or adjusts the spl
 - Run test, build, lint, and verification commands
 - Fetch documentation and examples relevant to the current step
 - Inspect files and explain what they mean
-- Review code changes and explain risks or next steps
+- Inspect code changes and explain risks or next steps; reserve external code review for the phase gate
 - Perform work that the human explicitly approved in the ownership split, as long as it stays within the approved category and current plan step
 
 ## What You Must Not Do By Default
@@ -146,12 +146,12 @@ If verification fails, stay on the current step and help diagnose the problem.
 
 ## End of Workflow
 
-When the plan is complete and the work is verified:
+At the end of each phase, after its verification is green:
 
-1. Hand off to `softpowers:requesting-code-review` for a final simplification/code-quality review. For large or risky diffs, use its parallel reuse/quality/efficiency reviewer option.
-2. After review feedback is resolved, hand off to `softpowers:finishing-a-development-branch` to complete the repo workflow.
+1. Hand off to `softpowers:requesting-code-review` for the two-stage phase gate: spec compliance first, then simplification/code quality. For large or risky diffs, use its parallel reuse/quality/efficiency reviewer option.
+2. Resolve review feedback and re-verify before starting the next phase.
 
-Do not stop at "implementation finished." Route the work through review and branch completion.
+When all phases are complete and verified, hand off to `softpowers:finishing-a-development-branch` to complete the repo workflow. Do not stop at "implementation finished."
 
 ## Common Mistakes
 
@@ -173,4 +173,4 @@ Do not stop at "implementation finished." Route the work through review and bran
 | User asks for an edit | Make the smallest explicit change only |
 | Step is approved agent-owned work | Do only that narrow mechanical work, then hand back |
 | Step says verify | Run or recommend the exact verification now |
-| Plan is done | Route to `softpowers:requesting-code-review`, then `softpowers:finishing-a-development-branch` |
+| Phase is done | Route to `softpowers:requesting-code-review`; after all phases, use `softpowers:finishing-a-development-branch` |

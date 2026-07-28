@@ -5,13 +5,13 @@ description: Use when executing phased implementation plans with sub-tasks in th
 
 # Subagent-Driven Development
 
-Execute phased plans by dispatching fresh subagents for sub-tasks, with two-stage review at reviewable boundaries: spec compliance review first, then simplification/code-quality review.
+Execute phased plans by dispatching fresh subagents for sub-tasks, with a two-stage review gate at the end of each phase: spec compliance first, then simplification/code quality.
 
 This is Softpowers' delegated implementation mode. Use it only when the human explicitly chooses to have agents implement the plan. For the default human-led path, use `softassist` instead.
 
 **Why subagents:** You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history. You construct exactly what they need. This also preserves your own context for coordination work.
 
-**Core principle:** Fresh subagent per sub-task + an internal parallel execution schedule + two-stage review at reviewable boundaries (spec then simplification/quality) = high quality without review spam. Track task completion as work progresses, but dispatch external reviewers only when a reviewable slice of work is complete, not after every task/sub-task.
+**Core principle:** Fresh subagent per sub-task + an internal parallel execution schedule + one two-stage review gate per phase (spec then simplification/quality) = high quality without review spam. Track task completion as work progresses, but dispatch external reviewers only after the whole phase is complete.
 
 ## When to Use
 
@@ -38,8 +38,8 @@ digraph when_to_use {
 - Fresh subagent per sub-task (no context pollution)
 - Explicit discovery of available session tools and multi-subagent capabilities before dispatch
 - Internal parallelization pass: derive dependency waves from the plan without rewriting the plan
-- Two-stage review after each reviewable slice: spec compliance first, then simplification/code quality
-- No reviewer dispatch after individual sub-tasks unless a sub-task is explicitly its own reviewable slice
+- One two-stage review at the end of each phase: spec compliance first, then simplification/code quality
+- No reviewer dispatch after individual sub-tasks
 - Faster iteration with fewer reviewer invocations than per-task review
 
 ## The Process
@@ -58,14 +58,15 @@ digraph process {
     "Answer, split, serialize, or re-dispatch with more context/model" [shape=box];
     "Implementers test, commit, self-review, report" [shape=box];
     "Mark completed tasks and unblock dependent work" [shape=box];
-    "Reviewable slice complete?" [shape=diamond];
-    "Dispatch spec reviewer for completed slice (./spec-reviewer-prompt.md)" [shape=box];
+    "Phase complete?" [shape=diamond];
+    "Run phase verification" [shape=box];
+    "Dispatch spec reviewer for completed phase (./spec-reviewer-prompt.md)" [shape=box];
     "Spec reviewer approves?" [shape=diamond];
     "Dispatch fix subagent for spec gaps" [shape=box];
-    "Dispatch simplification/code-quality reviewer for completed slice (./code-quality-reviewer-prompt.md)" [shape=box];
+    "Dispatch simplification/code-quality reviewer for completed phase (./code-quality-reviewer-prompt.md)" [shape=box];
     "Quality reviewer approves?" [shape=diamond];
     "Dispatch fix subagent for quality issues" [shape=box];
-    "Mark slice complete" [shape=box];
+    "Mark phase complete" [shape=box];
     "Dispatch final code reviewer subagent for entire implementation" [shape=box];
     "Use softpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
@@ -79,18 +80,19 @@ digraph process {
     "Answer, split, serialize, or re-dispatch with more context/model" -> "Ready wave exists?";
     "Any implementer asks questions or blocks?" -> "Implementers test, commit, self-review, report" [label="no"];
     "Implementers test, commit, self-review, report" -> "Mark completed tasks and unblock dependent work";
-    "Mark completed tasks and unblock dependent work" -> "Reviewable slice complete?";
-    "Reviewable slice complete?" -> "Dispatch spec reviewer for completed slice (./spec-reviewer-prompt.md)" [label="yes"];
-    "Reviewable slice complete?" -> "Ready wave exists?" [label="no"];
-    "Dispatch spec reviewer for completed slice (./spec-reviewer-prompt.md)" -> "Spec reviewer approves?";
+    "Mark completed tasks and unblock dependent work" -> "Phase complete?";
+    "Phase complete?" -> "Run phase verification" [label="yes"];
+    "Phase complete?" -> "Ready wave exists?" [label="no"];
+    "Run phase verification" -> "Dispatch spec reviewer for completed phase (./spec-reviewer-prompt.md)";
+    "Dispatch spec reviewer for completed phase (./spec-reviewer-prompt.md)" -> "Spec reviewer approves?";
     "Spec reviewer approves?" -> "Dispatch fix subagent for spec gaps" [label="no"];
-    "Dispatch fix subagent for spec gaps" -> "Dispatch spec reviewer for completed slice (./spec-reviewer-prompt.md)" [label="re-review"];
-    "Spec reviewer approves?" -> "Dispatch simplification/code-quality reviewer for completed slice (./code-quality-reviewer-prompt.md)" [label="yes"];
-    "Dispatch simplification/code-quality reviewer for completed slice (./code-quality-reviewer-prompt.md)" -> "Quality reviewer approves?";
+    "Dispatch fix subagent for spec gaps" -> "Run phase verification" [label="re-review"];
+    "Spec reviewer approves?" -> "Dispatch simplification/code-quality reviewer for completed phase (./code-quality-reviewer-prompt.md)" [label="yes"];
+    "Dispatch simplification/code-quality reviewer for completed phase (./code-quality-reviewer-prompt.md)" -> "Quality reviewer approves?";
     "Quality reviewer approves?" -> "Dispatch fix subagent for quality issues" [label="no"];
-    "Dispatch fix subagent for quality issues" -> "Dispatch simplification/code-quality reviewer for completed slice (./code-quality-reviewer-prompt.md)" [label="re-review"];
-    "Quality reviewer approves?" -> "Mark slice complete" [label="yes"];
-    "Mark slice complete" -> "Ready wave exists?";
+    "Dispatch fix subagent for quality issues" -> "Run phase verification" [label="re-review"];
+    "Quality reviewer approves?" -> "Mark phase complete" [label="yes"];
+    "Mark phase complete" -> "Ready wave exists?";
     "Ready wave exists?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
     "Dispatch final code reviewer subagent for entire implementation" -> "Use softpowers:finishing-a-development-branch";
 }
@@ -134,13 +136,13 @@ After reading the plan once, rethink how to execute it. This is an internal cont
 2. Build a dependency graph:
    - Order tasks that depend on generated types, APIs, migrations, fixtures, or earlier behavior.
    - Treat tasks that edit the same file, adjacent files with shared exports, shared snapshots, lockfiles, migrations, generated files, or global config as conflicting unless the plan explicitly isolates them.
-   - Treat verification, integration tests, commits, and reviews as barriers unless they are scoped to one isolated slice.
-3. Group ready work into parallel waves. A wave may contain tasks from different original phases when they are independent.
-4. Define reviewable slices. Prefer the original phase boundary when it is coherent, but if the dependency graph exposes independent slices, review each slice when all work needed for that slice is complete.
+   - Treat verification, integration tests, commits, and reviews as barriers at phase boundaries.
+3. Group ready work into parallel waves within the current phase. Do not mix tasks from different plan phases; a phase review must cover the whole phase.
+4. Define each original plan phase as the review boundary. Review only after every task in that phase and its verification are complete.
 5. Keep the canonical plan unchanged. Track the internal schedule separately in your todo list or controller notes.
-6. Before dispatch, give each implementer only its own task text plus the relevant slice context, dependencies, claimed files, and conflict boundaries.
+6. Before dispatch, give each implementer only its own task text plus the relevant phase context, dependencies, claimed files, and conflict boundaries.
 7. If a task looks too broad for one agent, split it internally into smaller dispatch units only when the split preserves the plan's acceptance criteria. Do not edit the plan just to reflect the split.
-8. When parallel agents finish, integrate reports deliberately before unblocking downstream waves. Run the slice verification commands before review.
+8. When parallel agents finish, integrate reports deliberately before unblocking the next phase. Run the phase verification commands before review.
 
 ## Model Selection
 
@@ -161,9 +163,9 @@ Use the least powerful model that can handle each role to conserve cost and incr
 
 Implementer subagents report one of four statuses. Handle each appropriately:
 
-**DONE:** Mark the sub-task complete. Integrate the report, update the internal dependency graph, and unblock any downstream work that is now ready. If this completed a reviewable slice, run the slice verification commands and proceed to spec compliance review.
+**DONE:** Mark the sub-task complete. Integrate the report and update the internal dependency graph. Do not dispatch an external reviewer for this sub-task. When every task in the phase is complete, run the phase verification and begin the phase review gate.
 
-**DONE_WITH_CONCERNS:** The implementer completed the sub-task but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before unblocking dependent work. If they're observations (e.g., "this file is getting large"), note them for the slice review.
+**DONE_WITH_CONCERNS:** The implementer completed the sub-task but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before unblocking dependent work. If they're observations (e.g., "this file is getting large"), carry them into the phase review.
 
 **NEEDS_CONTEXT:** The implementer needs information that wasn't provided. Provide the missing context and re-dispatch.
 
@@ -191,7 +193,7 @@ Parallelism is for independent work only.
 - `./implementer-prompt.md` - Dispatch implementer subagent
 - `./spec-reviewer-prompt.md` - Dispatch spec compliance reviewer subagent
 - `./code-quality-reviewer-prompt.md` - Dispatch simplification/code-quality reviewer subagent
-- `./phase-fix-prompt.md` - Dispatch fix subagent for slice review findings
+- `./phase-fix-prompt.md` - Dispatch fix subagent for phase review findings
 
 ## Example Workflow
 
@@ -204,16 +206,16 @@ You: I'm using Subagent-Driven Development to execute this plan.
 [Read plan file once: <resolved-plan-path>]
 [Extract all phases and sub-tasks with full text and context]
 [Build internal dependency graph and parallel waves without rewriting the plan]
-[Create TodoWrite with phases, slices, waves, and sub-tasks]
+[Create TodoWrite with phases, waves, and sub-tasks]
 
-Slice A: Hook installation primitives
+Phase A: Hook installation primitives
 
 Wave A1: independent setup tasks
 
 Sub-task 1.1: Hook installation script
 Sub-task 2.1: Config directory discovery
 
-[Get each sub-task text and slice context (already extracted)]
+[Get each sub-task text and phase context (already extracted)]
 [Dispatch both implementation subagents in parallel with full sub-task text + context + claimed files]
 
 Implementer: "Before I begin - should the hook be installed at user or system level?"
@@ -237,7 +239,7 @@ Wave A2: recovery modes (depends on A1)
 
 Sub-task 1.2: Recovery modes
 
-[Get Sub-task 1.2 text and slice context (already extracted)]
+[Get Sub-task 1.2 text and phase context (already extracted)]
 [Dispatch implementation subagent with full sub-task text + context]
 
 Implementer: [No questions, proceeds]
@@ -249,29 +251,29 @@ Implementer:
 
 [Mark Sub-task 1.2 complete]
 
-[Slice A complete: run verification, then dispatch spec compliance reviewer for all Slice A changes]
+[Phase A complete: run phase verification, then dispatch spec compliance reviewer for all Phase A changes]
 Spec reviewer: ❌ Issues:
   - Missing: Progress reporting (spec says "report every 100 items")
   - Extra: Added --json flag (not requested)
 
-[Dispatch fix subagent with ./phase-fix-prompt.md, Slice A requirements + spec review findings]
+[Dispatch fix subagent with ./phase-fix-prompt.md, Phase A requirements + spec review findings]
 Fix subagent: Removed --json flag, added progress reporting
 
-[Spec reviewer reviews Slice A again]
-Spec reviewer: ✅ Slice spec compliant now
+[Spec reviewer reviews Phase A again]
+Spec reviewer: ✅ Phase spec compliant now
 
-[Get git SHAs for full slice, dispatch simplification/code-quality reviewer]
+[Get git SHAs for the full phase, dispatch simplification/code-quality reviewer]
 Code reviewer: Strengths: Solid. Issues (Important): Magic number (100)
 
-[Dispatch fix subagent with ./phase-fix-prompt.md, Slice A requirements + quality review findings]
+[Dispatch fix subagent with ./phase-fix-prompt.md, Phase A requirements + quality review findings]
 Fix subagent: Extracted PROGRESS_INTERVAL constant
 
-[Code reviewer reviews Slice A again]
+[Code reviewer reviews Phase A again]
 Code reviewer: ✅ Approved
 
-[Mark Slice A complete]
+[Mark Phase A complete]
 
-Slice B: [next reviewable outcome]
+Phase B: [next phase]
 ...
 
 [After all phases]
@@ -292,7 +294,7 @@ Done!
 **vs. Executing Plans:**
 - Same session (no handoff)
 - Continuous progress (no waiting)
-- Review checkpoints automatic
+- Phase review checkpoints are automatic
 
 **Efficiency gains:**
 - No file reading overhead (controller provides full text)
@@ -309,7 +311,7 @@ Done!
 
 **Cost:**
 - More implementer invocations (one per sub-task)
-- Fewer reviewer invocations than per-task review (2 reviewers per reviewable slice, plus final review)
+- Fewer reviewer invocations than per-task review (2 reviewers per phase, plus final review)
 - Controller does more prep work (extracting phases and sub-tasks upfront)
 - Review loops add iterations, but only at phase boundaries
 - Still catches issues before they cascade across phases
@@ -327,16 +329,16 @@ Done!
 - Skip review loops (reviewer found issues = phase fix subagent fixes = review again)
 - Let implementer self-review replace actual review (both are needed)
 - **Start simplification/code-quality review before spec compliance is ✅** (wrong order)
-- Dispatch spec or simplification/code-quality reviewers after every task/sub-task unless the task is its own reviewable slice
+- Dispatch spec or simplification/code-quality reviewers after every task/sub-task
 
 **If subagent asks questions:**
 - Answer clearly and completely
 - Provide additional context if needed
 - Don't rush them into implementation
 
-**If reviewer finds slice issues:**
-- Dispatch a fix subagent with `./phase-fix-prompt.md`, the slice requirements, relevant sub-task context, and reviewer findings
-- Reviewer reviews the full slice again
+**If a phase reviewer finds issues:**
+- Dispatch a fix subagent with `./phase-fix-prompt.md`, the phase requirements, relevant sub-task context, and reviewer findings
+- Reviewer reviews the full phase again
 - Repeat until approved
 - Don't skip the re-review
 
@@ -350,7 +352,7 @@ Done!
 - **softpowers:using-git-worktrees** - REQUIRED only when the chosen workspace mode is `New worktree`
 - **softpowers:writing-plans** - Creates the plan this skill executes
 - **softpowers:requesting-code-review** - Code review template for reviewer subagents
-- **softpowers:finishing-a-development-branch** - Complete development after all reviewable slices
+- **softpowers:finishing-a-development-branch** - Complete development after all phase gates
 
 **Subagents should use:**
 - **softpowers:test-driven-development** - Subagents follow TDD for each implementation sub-task

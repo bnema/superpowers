@@ -101,8 +101,8 @@ echo ""
 echo "Test 9: execution docs require phase-level review gates instead of per-task review..."
 if grep -q 'Review gates happen at the end of each phase, not after every task/sub-task' "$WRITING_PLANS" && \
    grep -q 'Review gates belong at the end of each phase, not after every task/sub-task' "$EXECUTING_PLANS" && \
-   grep -q 'Do not dispatch reviewers after every task/sub-task' "$ROOT_DIR/skills/requesting-code-review/SKILL.md" && \
-   grep -q 'dispatch external reviewers only when a reviewable slice of work is complete, not after every task/sub-task' "$SDD"; then
+   grep -q 'Do not dispatch external reviewers after individual tasks or sub-tasks' "$ROOT_DIR/skills/requesting-code-review/SKILL.md" && \
+   grep -q 'dispatch external reviewers only after the whole phase is complete' "$SDD"; then
     echo "  [PASS] execution docs emphasize phase-level review gates"
 else
     echo "  [FAIL] execution docs still allow per-task review spam"

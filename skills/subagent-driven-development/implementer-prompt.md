@@ -12,9 +12,9 @@ Task tool (general-purpose):
 
     [FULL TEXT of sub-task from plan - paste it here, don't make subagent read file]
 
-    ## Slice Context
+    ## Phase Context
 
-    [Reviewable slice goal, relevant original phase/task text, files, previous completed prerequisites, and acceptance criteria for this slice]
+    [Phase goal, relevant phase/task text, files, previous completed prerequisites, and acceptance criteria for this phase]
 
     ## Context
 
@@ -34,7 +34,7 @@ Task tool (general-purpose):
     - The requirements or acceptance criteria
     - The approach or implementation strategy
     - Dependencies or assumptions
-    - Anything unclear in the sub-task description or slice context
+    - Anything unclear in the sub-task description or phase context
 
     **Ask them now.** Raise any concerns before starting work.
 

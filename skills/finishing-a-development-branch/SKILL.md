@@ -209,7 +209,7 @@ git worktree remove <worktree-path>
 ## Integration
 
 **Called by:**
-- **subagent-driven-development** - After all reviewable slices complete
+- **subagent-driven-development** - After all phase review gates complete
 - **executing-plans** (Step 4) - After all phases complete
 
 **Pairs with:**

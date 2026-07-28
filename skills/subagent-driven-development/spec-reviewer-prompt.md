@@ -6,17 +6,17 @@ Use this template when dispatching a spec compliance reviewer subagent.
 
 ```
 Task tool (general-purpose):
-  description: "Review spec compliance for [Phase N | Slice name]"
+  description: "Review spec compliance for Phase N: [phase name]"
   prompt: |
-    You are reviewing whether a completed reviewable slice matches its specification. The slice may be an original plan phase, part of a phase, or independent tasks from multiple phases selected by the controller's internal execution schedule.
+    You are reviewing whether a completed plan phase matches its specification. Review the entire phase only after all of its sub-tasks and phase verification are complete.
 
     ## What Was Requested
 
-    [FULL TEXT of slice requirements, including relevant phase/task text, sub-tasks, acceptance criteria, dependencies, and explicitly excluded scope]
+    [FULL TEXT of phase requirements, including phase/task text, sub-tasks, acceptance criteria, dependencies, and explicitly excluded scope]
 
     ## What Implementers Claim They Built
 
-    [Reports from all sub-task implementers and any slice-fix subagents]
+    [Reports from all sub-task implementers and any phase-fix subagents]
 
     ## CRITICAL: Do Not Trust the Report
 
@@ -36,7 +36,7 @@ Task tool (general-purpose):
 
     ## Your Job
 
-    Read the implementation code for the entire reviewable slice and verify:
+    Read the implementation code for the entire phase and verify:
 
     **Missing requirements:**
     - Did they implement everything that was requested?

@@ -58,7 +58,7 @@ This structure informs the phase decomposition. Each phase should produce a cohe
 
 ## Phase Structure
 
-Plans MUST be organized as 3-7 phases unless the work is tiny. Each phase should deliver a coherent, reviewable slice of the implementation. Put the two-stage review checkpoint at the end of the phase, after all sub-tasks in that phase are complete. The phase review checkpoint is not a sub-task and should not be assigned to an implementer subagent.
+Plans MUST be organized as 3-7 phases unless the work is tiny. Each phase should deliver a coherent implementation outcome. Put the two-stage review checkpoint at the end of the phase, after all sub-tasks in that phase are complete. The phase review checkpoint is not a sub-task and should not be assigned to an implementer subagent.
 
 Inside each sub-task, keep steps concrete and short:
 - Write the failing test
