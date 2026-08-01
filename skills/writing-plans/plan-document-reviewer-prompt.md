@@ -4,7 +4,7 @@ Use this template when dispatching a plan document reviewer subagent.
 
 **Purpose:** Verify the plan markdown draft is complete, matches the spec, and has proper phase and sub-task decomposition for the selected final plan output.
 
-**Dispatch after:** The plan markdown draft is written to a unique temporary path such as `PLAN_DRAFT="$(mktemp /tmp/softpowers-plan-XXXXXX.md)"`, after the user has chosen `Simple Markdown` or `Enriched HTML`, after the controller has done its own self-review, and before the controller saves the final Markdown file or runs `node "$SOFTPOWERS_ROOT/scripts/create-plan-doc.mjs" ...` for Enriched HTML. The controller resolves `SOFTPOWERS_ROOT` from the Softpowers package that contains this prompt; never assume the target project contains these helper scripts.
+**Dispatch after:** The plan markdown draft is written to a unique temporary path such as `PLAN_DRAFT="$(mktemp /tmp/softpowers-plan-XXXXXX.md)"`, the output format is resolved (`Simple Markdown` by default; `Enriched HTML` only when explicitly requested), after the controller has done its own self-review, and before the controller saves the final Markdown file or runs `node "$SOFTPOWERS_ROOT/scripts/create-plan-doc.mjs" ...` for Enriched HTML. The controller resolves `SOFTPOWERS_ROOT` from the Softpowers package that contains this prompt; never assume the target project contains these helper scripts.
 
 ```yaml
 Task tool (general-purpose):
@@ -25,6 +25,10 @@ Task tool (general-purpose):
     | Spec Alignment | Plan covers spec requirements, no major scope creep |
     | Phase Decomposition | Phases have clear reviewable outcomes; sub-tasks are actionable |
     | Buildability | Could an engineer follow this plan without getting stuck? |
+    | YAGNI | Steps no spec requirement asks for: speculative extensibility, extra options, unrequested features |
+    | KISS | Shapes heavier than the requirement needs: interfaces with one implementation, config for one caller, a subsystem where a function would do |
+    | Stack Ordering | Any phase using a symbol, file, migration, or config key that a later phase introduces; foundations sitting above their consumers |
+    | Phase Contract | Every phase names its branch in `Goal:` and ends with a contract task running the project's real build and full test suite |
 
     ## Calibration
 
@@ -34,6 +38,19 @@ Task tool (general-purpose):
 
     Approve unless there are serious gaps: missing requirements from the spec,
     contradictory phases/sub-tasks/steps, placeholder content, or sub-tasks so vague they can't be acted on.
+
+    **Two exceptions, both blocking rather than advisory:**
+
+    Over-engineering. If a step builds something no spec requirement asks for, or
+    builds it heavier than the requirement needs, flag it under Issues and say what
+    to cut or simplify.
+
+    Stack ordering. Each phase ships as its own pull request based on the phase below
+    it, so a phase that reaches forward to something a later phase introduces produces
+    a PR that does not build. Walk the phases in order and check each dependency
+    against the phase that introduces it. Report the phase, the thing it reaches
+    forward to, and the phase it should move down into. A missing phase contract task
+    is blocking too, since it is the check that catches this during implementation.
 
     ## Output Format
 

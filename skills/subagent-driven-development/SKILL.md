@@ -66,6 +66,7 @@ digraph process {
     "Dispatch simplification/code-quality reviewer for completed phase (./code-quality-reviewer-prompt.md)" [shape=box];
     "Quality reviewer approves?" [shape=diamond];
     "Dispatch fix subagent for quality issues" [shape=box];
+    "Run phase contract, submit stacked PR, add next phase branch" [shape=box style=filled fillcolor=lightyellow];
     "Mark phase complete" [shape=box];
     "Dispatch final code reviewer subagent for entire implementation" [shape=box];
     "Use softpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
@@ -91,7 +92,8 @@ digraph process {
     "Dispatch simplification/code-quality reviewer for completed phase (./code-quality-reviewer-prompt.md)" -> "Quality reviewer approves?";
     "Quality reviewer approves?" -> "Dispatch fix subagent for quality issues" [label="no"];
     "Dispatch fix subagent for quality issues" -> "Run phase verification" [label="re-review"];
-    "Quality reviewer approves?" -> "Mark phase complete" [label="yes"];
+    "Quality reviewer approves?" -> "Run phase contract, submit stacked PR, add next phase branch" [label="yes"];
+    "Run phase contract, submit stacked PR, add next phase branch" -> "Mark phase complete";
     "Mark phase complete" -> "Ready wave exists?";
     "Ready wave exists?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
     "Dispatch final code reviewer subagent for entire implementation" -> "Use softpowers:finishing-a-development-branch";
@@ -100,7 +102,17 @@ digraph process {
 
 ### Workspace Setup
 
-Before dispatching any implementer subagent:
+A plan with two or more phases ships as a stack of pull requests, one per phase, and the plan already names the branch for each phase in its `Goal:` line. Use the stacked path for those plans and the single-branch path only for a one-phase plan.
+
+**Stacked plan.** Before dispatching any implementer subagent:
+
+1. **REQUIRED SUB-SKILL:** read the `gh-stack` skill. It owns the command surface, the non-interactive flags, and the exit codes. Do not guess them and do not restate them here.
+2. Preflight: `gh auth status`, `gh extension list` and confirm `github/gh-stack` is present, `git config rerere.enabled true`, and `git config remote.pushDefault origin` when several remotes exist. If the extension is missing, stop and give the human `gh extension install github/gh-stack`. Do not fall back to a single branch: the plan's phase boundaries assume a stack, and building everything on one branch to split it afterwards is the failure this workflow exists to prevent.
+3. Ask where the stack lives: `New worktree` (use `softpowers:using-git-worktrees`) or the current directory. There is no branch-name question; the plan names the branches.
+4. `gh stack init <phase 1 branch name from the plan>`, rooted on the repository default branch unless the human wants another base.
+5. Do not create the later phase branches. Each gets added when its phase starts.
+
+**Single-phase plan:**
 
 1. Determine the repository default branch if possible. If it cannot be detected reliably, treat `main` and `master` as the default-branch candidates.
 2. Determine the current branch
@@ -137,12 +149,37 @@ After reading the plan once, rethink how to execute it. This is an internal cont
    - Order tasks that depend on generated types, APIs, migrations, fixtures, or earlier behavior.
    - Treat tasks that edit the same file, adjacent files with shared exports, shared snapshots, lockfiles, migrations, generated files, or global config as conflicting unless the plan explicitly isolates them.
    - Treat verification, integration tests, commits, and reviews as barriers at phase boundaries.
-3. Group ready work into parallel waves within the current phase. Do not mix tasks from different plan phases; a phase review must cover the whole phase.
+3. Group ready work into parallel waves within the current phase. Never mix tasks from different plan phases into one wave. A phase review must cover the whole phase, and each phase is a separate branch in a strictly linear stack: two phases in flight at once puts commits on the wrong branch and therefore in the wrong pull request.
 4. Define each original plan phase as the review boundary. Review only after every task in that phase and its verification are complete.
 5. Keep the canonical plan unchanged. Track the internal schedule separately in your todo list or controller notes.
 6. Before dispatch, give each implementer only its own task text plus the relevant phase context, dependencies, claimed files, and conflict boundaries.
 7. If a task looks too broad for one agent, split it internally into smaller dispatch units only when the split preserves the plan's acceptance criteria. Do not edit the plan just to reflect the split.
 8. When parallel agents finish, integrate reports deliberately before unblocking the next phase. Run the phase verification commands before review.
+
+## Shipping Each Phase
+
+A stacked plan opens one pull request per phase, at the end of that phase, before the next phase starts. Nothing is deferred to the end of the plan. A controller that lets every phase land on one branch and splits it afterwards produces PRs that don't build and PRs whose supporting logic sits three layers too high.
+
+Once both phase reviewers approve:
+
+1. Run the phase's contract task from the plan yourself, not through a subagent, and confirm all of it:
+   - the phase branch builds on its own
+   - the full test suite passes, not only the tests this phase added
+   - reading the branch diff, nothing here names a symbol, file, migration, or config key that a later phase introduces
+   Do not ship on a red contract. A failure here means the phase boundary is wrong, not that the check is too strict.
+2. `gh stack submit --auto --open` to push the branch and open its pull request. `submit` sets the base to the branch below and links the stack on GitHub.
+3. `gh pr edit` to set the title and body the plan specifies. `submit` auto-generates both and has no flag to override them.
+4. `gh stack add <next phase branch name from the plan>`, then start dispatching the next phase's first wave.
+
+Do not wait for review or merge. The human reviews the open PRs asynchronously while later phases get built on top.
+
+If `gh stack submit` exits 9, stacked PRs are not enabled on the repository. Stop and tell the human, since every later phase depends on this working.
+
+### An implementer needs something from a lower phase
+
+This is the plan's phase ordering being wrong, and it is what makes a stack fall apart. **Never let the implementer patch around it at the current layer.** Code committed to the wrong branch lands in the wrong pull request: the lower PR is missing what it needs, and the higher PR carries a diff nobody expected to review there.
+
+Treat it as a BLOCKED report. Do not re-dispatch with more context. Instead, as controller: follow the mid-stack change workflow in the `gh-stack` skill to navigate down to the branch that owns the change, land it there, rebase the branches above, and return. Then re-run the contract for every phase that already shipped and got rebased, because its pull request changed. Finally, tell the human the plan has an ordering defect, name which dependency belongs in which phase, and fix the plan file so the same inversion doesn't return on the next run.
 
 ## Model Selection
 
@@ -187,6 +224,7 @@ Parallelism is for independent work only.
 - Do not start downstream work until the prerequisite wave has reported, verification has run, and the dependency graph has been updated.
 - If parallel results conflict, stop the wave, resolve or dispatch a focused fix agent, then re-run verification before continuing.
 - Use dependency-aware workflow tooling when available; otherwise manually launch independent children and wait for their terminal results before scheduling dependent work.
+- Never run waves from two different phases at the same time, however independent they look. A stack is strictly linear, so work from a later phase committed while an earlier phase branch is checked out lands in the wrong pull request.
 
 ## Prompt Templates
 
@@ -271,6 +309,12 @@ Fix subagent: Extracted PROGRESS_INTERVAL constant
 [Code reviewer reviews Phase A again]
 Code reviewer: ✅ Approved
 
+[Run Phase A contract: build green on feat/hooks-1-primitives alone, full suite green,
+ branch diff names nothing from a later phase]
+[gh stack submit --auto --open -> PR #12 opened, base main]
+[gh pr edit 12 with the title and body from the plan]
+[gh stack add feat/hooks-2-recovery]
+
 [Mark Phase A complete]
 
 Phase B: [next phase]
@@ -330,6 +374,9 @@ Done!
 - Let implementer self-review replace actual review (both are needed)
 - **Start simplification/code-quality review before spec compliance is ✅** (wrong order)
 - Dispatch spec or simplification/code-quality reviewers after every task/sub-task
+- **Let phases pile up on one branch and split them into pull requests afterwards** (every phase ships when it finishes)
+- Open a phase's pull request on a red contract, or run waves from two phases at once
+- Let an implementer add what a lower phase should have provided to the branch it happens to be on
 
 **If subagent asks questions:**
 - Answer clearly and completely
@@ -349,6 +396,7 @@ Done!
 ## Integration
 
 **Required workflow skills:**
+- **gh-stack** - REQUIRED for any plan with two or more phases; owns every stack command this skill refers to
 - **softpowers:using-git-worktrees** - REQUIRED only when the chosen workspace mode is `New worktree`
 - **softpowers:writing-plans** - Creates the plan this skill executes
 - **softpowers:requesting-code-review** - Code review template for reviewer subagents

@@ -37,7 +37,7 @@ Notable differences in this fork:
 - Heavy workflows are opt-in: small or clearly scoped tasks can stay in direct execution.
 - Plan execution recommends `softassist`, where the human stays the primary implementer and the agent provides guidance, research, review, verification, and explicitly delegated mechanical help.
 - Fully delegated implementation remains available for cases where the human deliberately wants the agent to implement phases or sub-tasks.
-- Both specs and implementation plans can be saved as either `Simple Markdown` or `Enriched HTML`. The workflow asks which output to use before creating the final artifact:
+- Both specs and implementation plans use `Simple Markdown` by default. The workflow creates `Enriched HTML` only when the user explicitly requests an HTML document, without asking for a format choice:
   - `brainstorming` produces spec documents.
   - `writing-plans` produces implementation playbooks with phases, tasks, and concrete verification steps.
   - `softassist` reads the approved spec and plan, then guides step-by-step.
@@ -108,11 +108,11 @@ Start a new session in your chosen platform and ask for something that should tr
 
 0. **workflow selection** - For gray-area tasks, the agent offers a choice: direct execution, light guidance, or the full Softpowers flow.
 
-1. **brainstorming / co-design** - Activates when you choose the full design-first flow. Refines rough ideas through questions, explores alternatives, presents design in sections for validation. Asks whether to save a Simple Markdown or Enriched HTML spec document.
+1. **brainstorming / co-design** - Activates when you choose the full design-first flow. Refines rough ideas through questions, explores alternatives, presents design in sections for validation. Saves a Simple Markdown spec by default; use Enriched HTML only when explicitly requested.
 
 2. **using-git-worktrees** - Activates after design approval when implementation needs an isolated workspace. Creates or verifies an isolated workspace, runs project setup, verifies clean test baseline.
 
-3. **writing-plans / co-planning** - Activates with approved design. Asks whether to save a Simple Markdown or Enriched HTML implementation playbook with phases, concrete verification steps, and enough context for human-led implementation.
+3. **writing-plans / co-planning** - Activates with approved design. Saves a Simple Markdown implementation playbook by default; use Enriched HTML only when explicitly requested.
 
 4. **softassist** - Recommended after planning. The human remains the primary implementer. The agent reads the approved plan, proposes an ownership split, guides one step at a time, fetches docs, runs verification, reviews changes, and handles agreed mechanical chores when explicitly delegated.
 
@@ -138,8 +138,8 @@ Start a new session in your chosen platform and ask for something that should tr
 - **verification-before-completion** - Ensure it's actually fixed
 
 **Collaboration** 
-- **brainstorming** - Socratic co-design and design refinement; saves reusable HTML spec documents
-- **writing-plans** - Detailed co-planning for human-led or delegated implementation; produces HTML implementation playbooks with phase/task/step navigation
+- **brainstorming** - Socratic co-design and design refinement; saves Markdown specs by default and reusable HTML specs on request
+- **writing-plans** - Detailed co-planning for human-led or delegated implementation; produces Markdown plans by default or HTML playbooks with phase/task/step navigation on request
 - **softassist** - Human-led implementation with agent guidance, review, verification, research, and explicitly delegated mechanical help
 - **executing-plans** - Delegated inline phase execution with checkpoints
 - **dispatching-parallel-agents** - Concurrent subagent workflows

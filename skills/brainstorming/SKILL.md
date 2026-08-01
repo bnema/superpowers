@@ -34,7 +34,7 @@ You MUST create a task for each of these items and complete them in order:
 3. **Ask clarifying questions**: one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches**: with trade-offs and your recommendation
 5. **Present design**: in sections scaled to their complexity, get user approval after each section
-6. **Ask output choice**: Ask the user to choose the final spec output: `Simple Markdown` or `Enriched HTML`
+6. **Resolve output format**: Use `Simple Markdown` by default. Use `Enriched HTML` only when the user explicitly requests an HTML document; do not ask them to choose a format
 7. **Write markdown spec draft**: save the spec body to a unique temporary markdown path such as `SPEC_DRAFT="$(mktemp /tmp/softpowers-spec-XXXXXX.md)"`
 8. **Spec self-review**: quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 9. **Spec review loop**: dispatch the spec reviewer subagent on the markdown draft, fix issues until approved
@@ -53,7 +53,7 @@ digraph brainstorming {
     "Propose 2-3 approaches" [shape=box];
     "Present design sections" [shape=box];
     "User approves design?" [shape=diamond];
-    "Ask final output:\nSimple Markdown or Enriched HTML" [shape=box];
+    "Resolve final output:\nMarkdown by default; HTML on request" [shape=box];
     "Write markdown spec draft" [shape=box];
     "Spec self-review\n(fix inline)" [shape=box];
     "Spec reviewer approves\nmarkdown draft?" [shape=diamond];
@@ -69,8 +69,8 @@ digraph brainstorming {
     "Propose 2-3 approaches" -> "Present design sections";
     "Present design sections" -> "User approves design?";
     "User approves design?" -> "Present design sections" [label="no, revise"];
-    "User approves design?" -> "Ask final output:\nSimple Markdown or Enriched HTML" [label="yes"];
-    "Ask final output:\nSimple Markdown or Enriched HTML" -> "Write markdown spec draft";
+    "User approves design?" -> "Resolve final output:\nMarkdown by default; HTML on request" [label="yes"];
+    "Resolve final output:\nMarkdown by default; HTML on request" -> "Write markdown spec draft";
     "Write markdown spec draft" -> "Spec self-review\n(fix inline)";
     "Spec self-review\n(fix inline)" -> "Spec reviewer approves\nmarkdown draft?";
     "Spec reviewer approves\nmarkdown draft?" -> "Write markdown spec draft" [label="no, fix draft"];
@@ -122,23 +122,50 @@ digraph brainstorming {
 - Where existing code has problems that affect the work (e.g., a file that's grown too large, unclear boundaries, tangled responsibilities), include targeted improvements as part of the design - the way a good developer improves code they're working in.
 - Don't propose unrelated refactoring. Stay focused on what serves the current goal.
 
+## Scope Discipline: YAGNI and KISS
+
+The default failure mode here is a design bigger than the problem. Every element must pass two tests:
+
+- **YAGNI** - does a stated requirement need this? If it serves a future need nobody has, cut it.
+- **KISS** - is this the simplest shape that meets the requirement? Prefer a function to a class, a class to a framework, a direct call to an event bus, a literal to a config system, one file to five.
+
+When presenting approaches:
+
+- One of the 2-3 MUST be the smallest thing that could work, presented honestly rather than as a strawman.
+- If your recommendation isn't the smallest, say in one sentence what the extra complexity buys.
+- Everything you considered and rejected goes in an "Explicitly out of scope" section, not into the design.
+
+**Red Flags** - these thoughts mean you are over-engineering:
+
+| Thought | Reality |
+|---------|---------|
+| "We'll want to swap this out later" | Write the direct version. Swap it when a second case exists. |
+| "Let's make it configurable" | One caller means one literal. Config is a feature with its own cost. |
+| "Let's add an interface / abstraction layer" | One implementation needs no interface. |
+| "While we're in here we could also..." | Separate spec. Note it, don't design it. |
+| "A plugin/registry system is more flexible" | Flexibility nobody asked for is complexity everybody pays for. |
+| "Let's handle the general case" | Handle the described case. Generalize on the second instance. |
+| "This needs caching / retries / queueing" | Only with a stated requirement or a measured problem. |
+| "Better to build it properly now" | The simple version IS proper if it meets the requirements and is testable. |
+
+Test for anything you're about to add: does removing it break a stated requirement? If no, remove it.
+
 ## After the Design
 
 **Documentation:**
 
-- Ask the user to choose the final spec output: `Simple Markdown` or `Enriched HTML`. Ask before writing the final spec artifact; do not assume HTML.
+- Use `Simple Markdown` by default. Use `Enriched HTML` only when the user explicitly requests an HTML document; do not ask the user to choose a format.
 - Before resolving the save path, run `printenv PROJECTS_DOCS_PATH`.
 - Resolve `{repoName}` this way:
   - git repo available: use the git top-level directory basename
   - no git repo: use the current project directory basename
   - project not on disk yet / slug still ambiguous: ask the human once and use that slug
-- The final spec path is:
-  - If the user chooses `Simple Markdown`:
-    - `$PROJECTS_DOCS_PATH/{repoName}/specs/YYYY-MM-DD-<topic>-design.md` when `PROJECTS_DOCS_PATH` is set
-    - `docs/softpowers/specs/YYYY-MM-DD-<topic>-design.md` when it is unset
-  - If the user chooses `Enriched HTML`:
-    - `$PROJECTS_DOCS_PATH/{repoName}/specs/YYYY-MM-DD-<topic>-design.html` when `PROJECTS_DOCS_PATH` is set
-    - `docs/softpowers/specs/YYYY-MM-DD-<topic>-design.html` when it is unset
+- The final spec path defaults to:
+  - `$PROJECTS_DOCS_PATH/{repoName}/specs/YYYY-MM-DD-<topic>-design.md` when `PROJECTS_DOCS_PATH` is set
+  - `docs/softpowers/specs/YYYY-MM-DD-<topic>-design.md` when it is unset
+- If the user explicitly requests an HTML document, use:
+  - `$PROJECTS_DOCS_PATH/{repoName}/specs/YYYY-MM-DD-<topic>-design.html` when `PROJECTS_DOCS_PATH` is set
+  - `docs/softpowers/specs/YYYY-MM-DD-<topic>-design.html` when it is unset
 - Prefer markdown-first authoring. Draft the spec body in markdown at a unique temporary path, for example:
 
 ```bash
@@ -147,9 +174,9 @@ SPEC_DRAFT="$(mktemp /tmp/softpowers-spec-XXXXXX.md)"
 
 - Softpowers doc helpers live in the Softpowers package, not in the project you are designing. Resolve `SOFTPOWERS_ROOT` to the package root that contains this `skills/` directory, then use absolute helper paths from there for every `scripts/`, `templates/`, `examples/`, and `docs/softpowers/` reference.
 - Do **not** run `node scripts/create-spec-doc.mjs` or `node scripts/validate-spec-doc.mjs` relative to the target project, and do **not** use `find` to hunt for those helpers. Resolve `SOFTPOWERS_ROOT` once from the skill/package path and reuse it.
-- After your self-review and before creating the final spec artifact, dispatch a reviewer subagent using `skills/brainstorming/spec-document-reviewer-prompt.md`. Give the reviewer the selected output format and resolved final output path. The reviewer should read the markdown draft, return `Approved` or `Issues Found`, and you should fix the markdown draft until it is approved.
-- If the user chooses `Simple Markdown`, copy the approved markdown draft to the resolved `.md` path. Do not run the HTML helper or validator for this output mode.
-- If the user chooses `Enriched HTML`, generate the HTML shell and TOC with:
+- After your self-review and before creating the final spec artifact, dispatch a reviewer subagent using `skills/brainstorming/spec-document-reviewer-prompt.md`. Give the reviewer the resolved output format and final output path. The reviewer should read the markdown draft, return `Approved` or `Issues Found`, and you should fix the markdown draft until it is approved.
+- For the default Markdown output, copy the approved markdown draft to the resolved `.md` path. Do not run the HTML helper or validator.
+- For an explicitly requested `Enriched HTML` output, generate the HTML shell and TOC with:
 
 ```bash
 node "$SOFTPOWERS_ROOT/scripts/create-spec-doc.mjs" \
@@ -158,7 +185,7 @@ node "$SOFTPOWERS_ROOT/scripts/create-spec-doc.mjs" \
   --body "$SPEC_DRAFT"
 ```
 
-- If you already have section fragments as HTML and the user chose `Enriched HTML`, pass `--body-format html` instead. Those fragments must contain `<section id="...">` blocks with `<h2>` headings.
+- If you already have section fragments as HTML and the user explicitly requested `Enriched HTML`, pass `--body-format html` instead. Those fragments must contain `<section id="...">` blocks with `<h2>` headings.
 - The helper fills `$SOFTPOWERS_ROOT/templates/spec.template.html`, builds the TOC, validates the finished document, and prints the final path clearly.
 - If you must fill the template manually for `Enriched HTML`, keep the shell intact and replace:
   - `{{DOC_TITLE}}` — the spec name shown in `<title>` and `<h1>`
@@ -180,6 +207,7 @@ After writing the markdown draft, look at it with fresh eyes:
 2. **Internal consistency:** Do any sections contradict each other? Does the architecture match the feature descriptions?
 3. **Scope check:** Is this focused enough for a single implementation plan, or does it need decomposition?
 4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.
+5. **YAGNI/KISS pass:** Go through the design element by element. For each one, name the stated requirement it serves. Anything you can't tie to a requirement the human stated gets cut or moved to "Explicitly out of scope". Then ask: is there a simpler shape that still satisfies every requirement? If yes, use it.
 
 Fix any issues inline. No need to re-review: just fix and move on.
 
@@ -188,9 +216,9 @@ The markdown draft must be reviewed before saving the selected final output.
 
 1. Save the draft to a unique temporary path such as `SPEC_DRAFT="$(mktemp /tmp/softpowers-spec-XXXXXX.md)"`.
 2. Run the self-review checklist above and fix any issues in the markdown draft.
-3. Dispatch a reviewer subagent using `skills/brainstorming/spec-document-reviewer-prompt.md` with the selected output format and resolved output path.
+3. Dispatch a reviewer subagent using `skills/brainstorming/spec-document-reviewer-prompt.md` with the resolved output format and final output path.
 4. If the reviewer finds issues, fix the markdown draft and re-dispatch the reviewer.
-5. Only after the reviewer approves should you save the Simple Markdown spec or generate and validate the Enriched HTML spec.
+5. Only after the reviewer approves should you save the Markdown spec or generate and validate an explicitly requested Enriched HTML spec.
 
 **User Review Gate:**
 After the markdown spec review loop passes and the selected final spec is saved, ask the user to review the written spec before proceeding:
@@ -208,7 +236,8 @@ Use `<validation note>` as ` and validated` for Enriched HTML, and omit it for S
 
 - **One question at a time** - Don't overwhelm with multiple questions
 - **Multiple choice preferred** - Easier to answer than open-ended when possible
-- **YAGNI ruthlessly** - Remove unnecessary features from all designs
+- **YAGNI ruthlessly** - Remove anything not tied to a requirement the human stated
+- **KISS by default** - Ship the simplest shape that meets the requirements; complexity needs a stated justification
 - **Explore alternatives** - Always propose 2-3 approaches before settling
 - **Incremental validation** - Present design, get approval before moving on
 - **Be flexible** - Go back and clarify when something doesn't make sense

@@ -4,7 +4,7 @@ Use this template when dispatching a spec document reviewer subagent.
 
 **Purpose:** Verify the markdown draft is complete, consistent, and ready for the selected final spec output.
 
-**Dispatch after:** The spec markdown draft is written to a unique temporary markdown path such as `SPEC_DRAFT="$(mktemp /tmp/softpowers-spec-XXXXXX.md)"`, the user has chosen `Simple Markdown` or `Enriched HTML`, and the controller has already done its own self-review. This review happens **before** the controller saves the final Markdown file or runs `node "$SOFTPOWERS_ROOT/scripts/create-spec-doc.mjs" ...` for Enriched HTML. The controller resolves `SOFTPOWERS_ROOT` from the Softpowers package that contains this prompt; never assume the target project contains these helper scripts.
+**Dispatch after:** The spec markdown draft is written to a unique temporary markdown path such as `SPEC_DRAFT="$(mktemp /tmp/softpowers-spec-XXXXXX.md)"`, the output format is resolved (`Simple Markdown` by default; `Enriched HTML` only when explicitly requested), and the controller has already done its own self-review. This review happens **before** the controller saves the final Markdown file or runs `node "$SOFTPOWERS_ROOT/scripts/create-spec-doc.mjs" ...` for Enriched HTML. The controller resolves `SOFTPOWERS_ROOT` from the Softpowers package that contains this prompt; never assume the target project contains these helper scripts.
 
 ```yaml
 Task tool (general-purpose):
@@ -24,7 +24,8 @@ Task tool (general-purpose):
     | Consistency | Internal contradictions, conflicting requirements |
     | Clarity | Requirements ambiguous enough to cause someone to build the wrong thing |
     | Scope | Focused enough for a single plan: not covering multiple independent subsystems |
-    | YAGNI | Unrequested features, over-engineering |
+    | YAGNI | Design elements serving no stated requirement: speculative extensibility, unrequested features, "future-proofing" |
+    | KISS | A simpler shape would meet the same requirements: needless abstraction layers, interfaces with one implementation, config for one caller, a framework where a function would do |
 
     ## Calibration
 
@@ -34,6 +35,11 @@ Task tool (general-purpose):
     stylistic preferences, and "sections less detailed than others" are not.
 
     Approve unless there are serious gaps that would lead to a flawed plan.
+
+    **One exception:** over-engineering is blocking, not advisory. If a design element
+    traces to no requirement stated in the draft, flag it under Issues and say what to cut.
+    Same for a structure heavier than its requirement needs: an abstraction with one
+    implementation, config with one caller, generalized handling of a single case.
 
     ## Output Format
 

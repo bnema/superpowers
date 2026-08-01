@@ -7,7 +7,7 @@ description: Use when you have a written implementation plan to execute in a sep
 
 ## Overview
 
-Load plan, review critically, execute phases and their sub-tasks, report when complete. Review gates belong at the end of each phase, not after every task/sub-task.
+Load plan, review critically, execute phases and their sub-tasks, ship each phase as its own pull request, report when complete. Review gates belong at the end of each phase, not after every task/sub-task.
 
 This is a delegated implementation mode. Use it only when the human explicitly chooses to have the agent implement the plan rather than using `softassist`.
 
@@ -18,6 +18,24 @@ This is a delegated implementation mode. Use it only when the human explicitly c
 ## The Process
 
 ### Step 1: Establish Workspace
+
+A plan with two or more phases ships as a stack of pull requests, one per phase, and the plan already names the branch for each phase in its `Goal:` line. Follow Step 1a for those plans. Use Step 1b only for a single-phase plan.
+
+#### Step 1a: Stacked plan
+
+1. **REQUIRED SUB-SKILL:** read the `gh-stack` skill before running any stack command. It owns the command surface, the non-interactive flags, and the exit codes. Do not guess them and do not restate them here.
+2. Preflight, before touching any code:
+   - `gh auth status`
+   - `gh extension list` and confirm `github/gh-stack` is present
+   - `git config rerere.enabled true`
+   - if more than one remote exists, `git config remote.pushDefault origin`
+   If the extension is missing, stop and give the human `gh extension install github/gh-stack`. Do not fall back to a single branch: the plan's phase boundaries assume a stack, and building the whole thing on one branch then splitting it afterwards is what this workflow exists to prevent.
+3. Ask where the stack lives: `New worktree` (use `softpowers:using-git-worktrees`) or the current directory. There is no branch-name question; the plan names the branches.
+4. `gh stack init <phase 1 branch name from the plan>`. The stack roots on the repository default branch unless the human wants another base.
+5. Do not create the later phase branches now. Each one gets added when its phase starts.
+
+#### Step 1b: Single-phase plan
+
 1. Determine the repository default branch if possible. If it cannot be detected reliably, treat `main` and `master` as the default-branch candidates.
 2. Determine the current branch before starting implementation
 3. If already told which workspace mode to use, follow it
@@ -46,7 +64,39 @@ For each phase:
 3. Run verifications as specified
 4. At the phase checkpoint, run the two-stage review: spec compliance first, then simplification/code quality only after spec compliance passes and verification is green. Do not dispatch reviewers after individual sub-tasks unless the plan defines that sub-task as its own phase.
 5. Fix review findings and re-review until both phase reviews pass
-6. Mark the phase as completed
+6. Ship the phase (stacked plans only, see below)
+7. Mark the phase as completed
+
+### Step 3b: Ship Each Phase
+
+A stacked plan ships one pull request per phase, at the end of that phase, before the next phase starts. Nothing about this is deferred to the end of the plan. An agent that builds every phase first and splits the branch afterwards produces PRs that don't build and PRs whose supporting logic lands three layers too high.
+
+After both phase reviews pass:
+
+1. Run the phase's contract task from the plan and confirm all of it:
+   - the phase branch builds on its own
+   - the full test suite passes, not only the tests this phase added
+   - reading the branch diff, nothing here names a symbol, file, migration, or config key that a later phase introduces
+   Do not ship on a red contract. A failure here means the phase boundary is wrong, not that the check is too strict.
+2. Commit the phase.
+3. `gh stack submit --auto --open` to push the branch and open its pull request. `submit` sets the base to the branch below and links the stack on GitHub.
+4. `gh pr edit` to set the title and body the plan specifies. `submit` auto-generates both and has no flag to override them.
+5. `gh stack add <next phase branch name from the plan>` and continue with the next phase.
+
+Do not wait for review or merge. The human reviews the open PRs asynchronously while later phases get built on top.
+
+If `gh stack submit` exits 9, stacked PRs are not enabled on the repository. Stop and tell the human, since every later phase depends on this working.
+
+### Step 3c: A Phase Needs Something From a Lower Phase
+
+This happens when the plan's ordering was wrong, and it is the failure that makes a stack fall apart. **Never patch around it at the current layer.** Code committed to the wrong branch lands in the wrong pull request: the lower PR is missing what it needs, and the higher PR carries a diff nobody expected to review there.
+
+Follow the mid-stack change workflow in the `gh-stack` skill: navigate down to the branch where the change belongs, commit it there, rebase the branches above, then return to where you were.
+
+Then do two more things:
+
+- Re-run the contract for every phase that already shipped and got rebased. Its PR changed.
+- Tell the human that the plan's phase ordering has a defect, name which dependency belongs in which phase, and fix the plan file. Otherwise the same inversion comes back on the next run.
 
 ### Step 4: Complete Development
 
@@ -78,6 +128,8 @@ After all phases complete and verified:
 - Follow plan steps exactly
 - Don't skip verifications
 - Run review gates at phase boundaries, not after every task/sub-task
+- Ship each phase as its own pull request at the end of that phase, never by splitting a finished branch afterwards
+- A change belongs in the branch that owns it, even when you notice it three layers up
 - Reference skills when plan says to
 - Stop when blocked, don't guess
 - Never start implementation on the default branch without explicit user consent
@@ -85,6 +137,7 @@ After all phases complete and verified:
 ## Integration
 
 **Required workflow skills:**
+- **gh-stack** - REQUIRED for any plan with two or more phases; owns every stack command this skill refers to
 - **softpowers:using-git-worktrees** - REQUIRED only when the chosen workspace mode is `New worktree`
 - **softpowers:writing-plans** - Creates the plan this skill executes
 - **softpowers:finishing-a-development-branch** - Complete development after all phases

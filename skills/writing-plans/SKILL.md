@@ -7,7 +7,7 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write comprehensive implementation plans for human-led implementation with agent assistance. Organize the work into phases, each containing bite-sized sub-tasks. Document everything the developer needs to know: which files to touch for each phase and sub-task, code shape, testing strategy, docs they might need to check, how to verify the result, and which pieces are safe to delegate. DRY. YAGNI. TDD. Frequent commits.
+Write comprehensive implementation plans for human-led implementation with agent assistance. Organize the work into phases, each containing bite-sized sub-tasks. Document everything the developer needs to know: which files to touch for each phase and sub-task, code shape, testing strategy, docs they might need to check, how to verify the result, and which pieces are safe to delegate. DRY. YAGNI. KISS. TDD. Frequent commits. Plan nothing the spec didn't ask for, and order the phases so each one ships as its own reviewable pull request.
 
 Assume the human is a skilled developer, but may know almost nothing about our toolset or problem domain. Assume they want to preserve their mental model of the system by staying close to the important implementation work.
 
@@ -17,24 +17,23 @@ Assume the human is a skilled developer, but may know almost nothing about our t
 
 **Save plans to:** the selected output path under `$PROJECTS_DOCS_PATH/{repoName}/plans/` if `PROJECTS_DOCS_PATH` is set; otherwise under `docs/softpowers/plans/`.
 
-- Ask the user to choose the final plan output: `Simple Markdown` or `Enriched HTML`. Ask before writing the final plan artifact; do not assume HTML.
+- Use `Simple Markdown` by default. Use `Enriched HTML` only when the user explicitly requests an HTML document; do not ask the user to choose a format.
 - Before resolving the save path, run `printenv PROJECTS_DOCS_PATH`.
 - Resolve `{repoName}` this way:
   - git repo available: use the git top-level directory basename
   - no git repo: use the current project directory basename
   - project not on disk yet / slug still ambiguous: ask the human once and use that slug
-- The final plan path is:
-  - If the user chooses `Simple Markdown`:
-    - `$PROJECTS_DOCS_PATH/{repoName}/plans/YYYY-MM-DD-<feature-name>.md` when `PROJECTS_DOCS_PATH` is set
-    - `docs/softpowers/plans/YYYY-MM-DD-<feature-name>.md` when it is unset
-  - If the user chooses `Enriched HTML`:
-    - `$PROJECTS_DOCS_PATH/{repoName}/plans/YYYY-MM-DD-<feature-name>.html` when `PROJECTS_DOCS_PATH` is set
-    - `docs/softpowers/plans/YYYY-MM-DD-<feature-name>.html` when it is unset
+- The final plan path defaults to:
+  - `$PROJECTS_DOCS_PATH/{repoName}/plans/YYYY-MM-DD-<feature-name>.md` when `PROJECTS_DOCS_PATH` is set
+  - `docs/softpowers/plans/YYYY-MM-DD-<feature-name>.md` when it is unset
+- If the user explicitly requests an HTML document, use:
+  - `$PROJECTS_DOCS_PATH/{repoName}/plans/YYYY-MM-DD-<feature-name>.html` when `PROJECTS_DOCS_PATH` is set
+  - `docs/softpowers/plans/YYYY-MM-DD-<feature-name>.html` when it is unset
 - Author the plan in markdown first at a unique temporary path such as `PLAN_DRAFT="$(mktemp /tmp/softpowers-plan-XXXXXX.md)"`.
 - Softpowers doc helpers live in the Softpowers package, not in the repo being planned. Resolve `SOFTPOWERS_ROOT` to the package root that contains this `skills/` directory, then use absolute helper paths from there for every `scripts/`, `templates/`, `examples/`, and `docs/softpowers/` reference.
 - Do **not** run `node scripts/create-plan-doc.mjs` or `node scripts/validate-plan-doc.mjs` relative to the target project, and do **not** use `find` to hunt for those helpers. Resolve `SOFTPOWERS_ROOT` once from the skill/package path and reuse it.
-- If the user chooses `Simple Markdown`, copy the approved markdown draft to the resolved `.md` path. Do not run the HTML helper or validator for this output mode.
-- If the user chooses `Enriched HTML`, generate the final HTML with `node "$SOFTPOWERS_ROOT/scripts/create-plan-doc.mjs" ...`.
+- For the default Markdown output, copy the approved markdown draft to the resolved `.md` path. Do not run the HTML helper or validator.
+- For an explicitly requested `Enriched HTML` output, generate the final HTML with `node "$SOFTPOWERS_ROOT/scripts/create-plan-doc.mjs" ...`.
 - The helper fills `$SOFTPOWERS_ROOT/templates/plan.template.html`, builds the full TOC block, maps markdown structure into phase/task/step HTML, validates the finished document, and prints the final path clearly.
 - Use small targeted snippets when they clarify a change; rely primarily on file refs, line refs, watch-outs, and verification blocks.
 - Commit rule:
@@ -44,6 +43,28 @@ Assume the human is a skilled developer, but may know almost nothing about our t
 ## Scope Check
 
 If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest separate plans, one per subsystem. Each plan should produce working, testable software on its own.
+
+## Scope Discipline: YAGNI and KISS
+
+A step that says "add a provider registry" gets built exactly as written, so this is where over-engineering becomes code. Every step must trace back to a requirement in the approved spec.
+
+- **YAGNI** - if you can't name the spec requirement a step serves, delete the step. No steps for future needs, unstated edge cases, or anything the spec put out of scope.
+- **KISS** - plan the simplest shape that meets the requirement. Prefer a function to a class, a class to a framework, a direct call to indirection, a literal to a config entry, one file to five.
+- The spec is a ceiling, not a floor. Implementing the spec and nothing else is a good plan.
+
+**Red Flags** - these thoughts mean you are inflating the plan:
+
+| Thought | Reality |
+|---------|---------|
+| "Add an interface so it's testable" | One implementation means you test it directly. |
+| "Phase 0: build the scaffolding first" | Build the first real feature. Extract shared structure when a second case appears. |
+| "Make this configurable" | One caller means one literal. |
+| "The spec doesn't mention it, but obviously we need..." | Then it belongs in the spec. Go add it there, or drop it. |
+| "Also refactor X while we're in that file" | Only if the change is blocked without it. Otherwise, separate plan. |
+| "Add caching / retries / a queue here" | Only with a stated requirement or a measured problem. |
+| "More phases means more thorough" | Phases create review checkpoints. They don't make the plan look complete. |
+
+Before finalizing, run a subtraction pass: for each step, ask what breaks if you remove it. If nothing a spec requirement asks for breaks, remove it.
 
 ## File Structure
 
@@ -55,6 +76,51 @@ Before defining phases and sub-tasks, map out which files will be created or mod
 - In existing codebases, follow established patterns. If the codebase uses large files, don't unilaterally restructure - but if a file you're modifying has grown unwieldy, including a split in the plan is reasonable.
 
 This structure informs the phase decomposition. Each phase should produce a coherent, reviewable outcome; each sub-task should be small enough to track as a concrete checklist item. Reviews are phase gates: checklist tasks are marked complete as work progresses, and external spec/code reviews happen after the whole phase is complete.
+
+## Stack Layers: Every Phase Is a Pull Request
+
+A plan with two or more phases ships as a stack of pull requests, one per phase, each based on the branch below it. This is not a packaging decision taken once the code exists. Splitting a finished branch after the fact produces PRs that don't build and PRs whose supporting logic sits three layers above them. The phase list **is** the stack, so the split gets decided here, while the phases are being ordered.
+
+**Order the phases by dependency, bottom-up.** A phase may only use code introduced by itself or by a lower phase. Write the dependency order before writing any phase. Foundations go at the bottom: schema, models, shared utilities. Consumers go above: API handlers, UI, integration tests.
+
+The rule verifies itself during execution. The branch for phase N carries phases 1 through N and nothing else, so a phase that reaches forward to a symbol from phase N+2 fails to build on its own branch. The phase contract below is the mechanism, not a declaration.
+
+**Each phase names its branch in the `Goal:` line.** That line is the only phase-level metadata the HTML helper preserves, so nothing placed elsewhere survives generation:
+
+```
+Goal: A token can be stored and read back. Branch: feat/oauth-token-store. Depends on: nothing.
+Goal: An authorization code can be exchanged for a token. Branch: feat/oauth-code-exchange. Depends on: the token store.
+```
+
+### Naming: describe the payload, not the position
+
+Branch names and pull request titles are read by people who never open the plan. They have to say what the change carries. A name built out of the plan's structure tells a reviewer nothing, and it goes stale the moment a phase gets split or reordered.
+
+Never put a phase number, a position in the plan, or a structural word into a branch name, a PR title, or a PR body. No `phase-1`, no `part-2-of-5`, no `step-3`, and no `foundation`, `scaffolding`, `wiring`, or `plumbing` standing in for the actual subject. Name the dependency by what it is, not by its phase index, in the `Depends on:` field too.
+
+| Instead of | Write |
+|---|---|
+| `feat/oauth-1`, `phase-1-a` | `feat/oauth-token-store` |
+| `feat/oauth-2-phase` | `feat/oauth-code-exchange` |
+| `Phase 3: UI` | `Let people connect a GitHub account from settings` |
+| `Part 2/5 - backend` | `Exchange authorization codes for access tokens` |
+
+This is mechanical, not only cosmetic. `gh stack submit --auto` builds the PR title from the branch name when the branch carries several commits, and from the commit subject when it carries exactly one. A branch called `feat/oauth-2` opens a pull request titled "Feat Oauth 2". Commit subjects need the same discipline for the same reason.
+
+**Each phase ends with a contract task** that runs the project's real build and test commands and confirms:
+
+- the phase branch builds on its own
+- the full test suite passes on the phase branch, not only the tests the phase added
+- nothing in the phase references a symbol, file, migration, or config key introduced by a later phase
+- the diff reads as one coherent change
+
+Code that exists but is not yet wired to a caller is fine, as long as it is tested. A phase that only makes sense once the next one lands means the order is wrong. Move the dependency down; don't defer the phase.
+
+**Size is a secondary constraint.** Split a phase whose diff runs past roughly 400 lines, because past that a reviewer skims instead of reading. Split it along the dependency order, never against it.
+
+**The plan writes no git or gh commands for the stack.** It names branches and states contracts. The mechanics belong to the execution skill, which reads the `gh-stack` skill.
+
+If the work genuinely cannot be ordered into independent layers, say so in the plan and name what forces the coupling. Don't fall back to one branch in silence.
 
 ## Phase Structure
 
@@ -69,7 +135,7 @@ Inside each sub-task, keep steps concrete and short:
 
 ## Markdown-First Plan Draft
 
-Write the plan body in markdown first. The markdown draft is the review surface for the plan reviewer subagent and is either saved directly as `Simple Markdown` or transformed into `Enriched HTML` after approval.
+Write the plan body in markdown first. The markdown draft is the review surface for the plan reviewer subagent and is saved directly by default or transformed into `Enriched HTML` only when explicitly requested.
 
 Use this structure in the temporary markdown draft (for example `$PLAN_DRAFT`):
 
@@ -77,7 +143,7 @@ Use this structure in the temporary markdown draft (for example `$PLAN_DRAFT`):
 # Feature Name
 
 ## Phase 1: Foundation
-Goal: Establish the doc tooling and tests.
+Goal: Establish the doc tooling and tests. Branch: feat/plan-docs-1-foundation. Depends on: nothing.
 
 Files:
 - Create `scripts/plan-docs.mjs`
@@ -102,6 +168,17 @@ Command: rtk node tests/html-docs/plan-docs-cli.test.mjs
 Watchouts: Expect the command to fail before implementation.
 
 Capture the failure output so the next step has a clear target.
+
+### Task 2: Phase contract
+
+#### Step 1: Verify the phase branch stands alone
+Kind: verification
+Command: npm run build && npm test
+Watchouts: Run the full suite, not only this phase's tests. Both must pass on feat/plan-docs-1-foundation with no later branch present.
+
+Confirm the branch builds and the whole suite is green, then read the diff of this
+branch against its base and check that nothing here names a symbol, file, migration,
+or config key that a later phase introduces.
 ```
 
 ### Required markdown structure
@@ -123,7 +200,7 @@ Capture the failure output so the next step has a clear target.
 
 ## Enriched HTML Shape
 
-When the user chooses `Enriched HTML`, the final plan is an HTML document generated from `templates/plan.template.html`. The markdown draft must contain enough detail for the helper to produce this structure:
+When the user explicitly requests `Enriched HTML`, the final plan is an HTML document generated from `templates/plan.template.html`. The markdown draft must contain enough detail for the helper to produce this structure:
 
 - `{{DOC_TITLE}}` — the feature name shown in `<title>` and `<h1>`
 - `{{TOC_ITEMS}}` — the full TOC block, typically `<h3>Table of contents</h3><ol><li><a href="#phase-N">Phase N: Title</a></li>...</ol>`
@@ -150,8 +227,11 @@ Every sub-task and step must contain the actual content an engineer needs. These
 - Exact file paths always
 - Complete code in every step that changes code
 - Exact commands with expected output
-- DRY, YAGNI, TDD, frequent commits
+- DRY, YAGNI, KISS, TDD, frequent commits
+- Every step traces to a spec requirement, or it doesn't belong in the plan
 - Phase boundaries should be meaningful review checkpoints, not arbitrary batches
+- Phases are ordered by dependency and ship as one stacked PR each, decided while ordering the phases
+- No phase uses anything a later phase introduces
 - Review gates happen at the end of each phase, not after every task/sub-task
 
 ## Self-Review
@@ -164,6 +244,10 @@ After writing the complete markdown draft, look at the plan draft with fresh eye
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later phases/sub-tasks match what you defined earlier? A function called `clearLayers()` in Phase 3 but `clearFullLayers()` in Phase 7 is a bug.
 
+**4. Subtraction pass (YAGNI/KISS):** For each task and step, name the spec requirement it serves. Delete what you can't trace to one. For what remains, if a simpler shape meets the same requirement, rewrite the step to build that.
+
+**5. Stack ordering check:** Walk the phases in order. For each one, list every symbol, file, migration, and config key it uses that the plan itself introduces, and confirm each was introduced in that phase or a lower one. A hit on a later phase is an ordering bug: move the dependency down and renumber, don't note it as a caveat. Then confirm every phase names its branch in `Goal:` and ends with its contract task. Last, estimate each phase's diff and split anything past roughly 400 lines along the dependency order.
+
 If you find issues, fix them inline. No need to re-review. Just fix and move on. If you find a spec requirement with no phase/sub-task, add it.
 
 ## Plan Review Loop
@@ -173,15 +257,15 @@ The markdown draft must be reviewed before saving the selected final output.
 1. Save the draft to a unique temporary path such as `PLAN_DRAFT="$(mktemp /tmp/softpowers-plan-XXXXXX.md)"`.
 2. Run the self-review checklist above and fix any issues in the markdown draft.
 3. Dispatch a reviewer subagent using `skills/writing-plans/plan-document-reviewer-prompt.md`.
-4. Give the reviewer the markdown draft path, selected output format, resolved output path, and approved spec path.
+4. Give the reviewer the markdown draft path, resolved output format, final output path, and approved spec path.
 5. If the reviewer finds issues, fix the markdown draft and re-dispatch the reviewer.
-6. Only after the reviewer approves should you save the Simple Markdown plan or generate and validate the Enriched HTML plan.
+6. Only after the reviewer approves should you save the Markdown plan or generate and validate an explicitly requested Enriched HTML plan.
 
 ## Final Output
 
-If the user chooses `Simple Markdown`, copy the approved markdown draft to the resolved `.md` path and skip HTML validation.
+By default, copy the approved markdown draft to the resolved `.md` path and skip HTML validation.
 
-If the user chooses `Enriched HTML`, first confirm the approved spec is available as Enriched HTML too. If the approved spec is only available as Simple Markdown, ask whether to create a Simple Markdown plan instead or generate an Enriched HTML spec first; do not invent spec anchors.
+If the user explicitly requests `Enriched HTML`, first confirm the approved spec is available as Enriched HTML too. If the approved spec is only available as Simple Markdown, ask whether to create a Simple Markdown plan instead or generate an Enriched HTML spec first; do not invent spec anchors.
 
 Then generate the final plan HTML with:
 
@@ -240,5 +324,6 @@ After saving the final plan, offer execution choice:
   - `New worktree` - create an isolated worktree using `softpowers:using-git-worktrees`
   - `New branch here` - create and switch to a fresh branch in the current directory
 - For `New branch here`, ask for the new branch name before creating it.
+- If the plan has two or more phases it ships as a stack, so skip the branch-name question. Ask only where the stack lives: `New worktree` or the current directory. The execution skill reads the `gh-stack` skill and runs `gh stack init` with the phase 1 branch name from the plan; later phase branches get added one at a time as each phase starts.
 - If the working tree is dirty and the user chooses `New branch here`, warn that uncommitted changes will remain in the current directory after the branch switch and ask whether to continue.
 - Do not offer `Continue here` on the default branch.

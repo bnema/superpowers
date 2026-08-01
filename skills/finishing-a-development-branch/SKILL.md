@@ -9,7 +9,7 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 Guide completion of development work by presenting clear options and handling chosen workflow.
 
-**Core principle:** Verify tests → Run local finalization hook if present → Present options → Execute choice → Clean up.
+**Core principle:** Verify tests → Detect whether this is a single branch or a stack → Run local finalization hook if present → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
@@ -37,7 +37,17 @@ Stop. Don't proceed to Step 2.
 
 **If tests pass:** Continue to Step 2.
 
-### Step 2: Determine Base Branch
+### Step 2: Determine Base Branch, or Detect a Stack
+
+First check whether this work is a stack of pull requests rather than a single branch:
+
+```bash
+gh stack view --json
+```
+
+Exit code 2 means there is no stack; continue with the single-branch flow below. Any successful output means the work shipped one pull request per phase, each already open. Read the `gh-stack` skill before running anything else, then go to Step 4b.
+
+For a single branch, determine the base:
 
 ```bash
 # Try common base branches
@@ -54,7 +64,7 @@ If present, run it first. It may require clean-tree checks, extra reviews, relea
 
 If no local hook exists, continue directly.
 
-### Step 4: Present Options
+### Step 4a: Present Options (single branch)
 
 Present exactly these 4 options:
 
@@ -70,6 +80,30 @@ Which option?
 ```
 
 **Don't add explanation** - keep options concise.
+
+### Step 4b: Present Options (stack)
+
+Every phase already has an open pull request, so there is nothing left to push and nothing to merge locally. Three of the single-branch options do not apply here, and `gh pr merge` does not work on a stacked pull request at all.
+
+Show the stack first, one line per branch with its PR number and state, taken from `gh stack view --json`. Flag any branch where `needsRebase` is true and offer `gh stack sync` before anything else.
+
+Then present exactly these 3 options:
+
+```
+Implementation complete. <N> pull requests open. What would you like to do?
+
+1. Leave the stack open for review
+2. Merge the whole stack
+3. Discard this work
+
+Which option?
+```
+
+**Option 1: Leave the stack open.** Print the PR URLs and stop. Say that after any of them merges, `gh stack sync --prune` brings the rest back in line.
+
+**Option 2: Merge the whole stack.** Use `gh stack merge` as documented in the `gh-stack` skill. The merge is all-or-nothing across the stack, so report which pull request blocked it if it fails rather than merging them one by one. Follow with `gh stack sync --prune`. Ask the human which merge method they want before running it; the command reuses the last method otherwise.
+
+**Option 3: Discard.** Same typed confirmation as the single-branch flow, listing every branch and every pull request that would be closed.
 
 ### Step 5: Execute Choice
 
@@ -199,11 +233,14 @@ git worktree remove <worktree-path>
 - Merge without verifying tests on result
 - Delete work without confirmation
 - Force-push without explicit request
+- Run `gh pr merge` on a stacked pull request
+- Offer the single-branch options once `gh stack view --json` reports a stack
 
 **Always:**
 - Verify tests before offering options
-- Present exactly 4 options
-- Get typed confirmation for Option 4
+- Check for a stack before presenting anything
+- Present exactly 4 options for a single branch, 3 for a stack
+- Get typed confirmation before discarding
 - Clean up worktree for Options 2 & 4 only
 
 ## Integration
@@ -211,6 +248,8 @@ git worktree remove <worktree-path>
 **Called by:**
 - **subagent-driven-development** - After all phase review gates complete
 - **executing-plans** (Step 4) - After all phases complete
+- **softassist** - After all phases are complete and verified
 
 **Pairs with:**
+- **gh-stack** - Owns every stack command referred to in Step 4b
 - **using-git-worktrees** - Cleans up worktree created by that skill
