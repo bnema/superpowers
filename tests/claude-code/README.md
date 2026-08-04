@@ -85,11 +85,10 @@ echo "=== All tests passed ==="
 #### test-subagent-driven-development.sh
 Tests skill content and requirements (~2 minutes):
 - Skill loading and accessibility
-- Workflow ordering (spec compliance before code quality)
-- Self-review requirements documented
+- Green verification before continuing
+- One final review after implementation
+- No implementation phase-review machinery
 - Plan reading efficiency documented
-- Spec compliance reviewer skepticism documented
-- Review loops documented
 - Task context provision documented
 
 ### Integration Tests (use --integration flag)
@@ -102,9 +101,9 @@ Full workflow execution test (~10-30 minutes):
 - Verifies actual behaviors:
   - Plan read once at start (not per task)
   - Full task text provided in subagent prompts
-  - Subagents perform self-review before reporting
-  - Spec compliance review happens before code quality
-  - Spec reviewer reads code independently
+  - Applicable verification runs before the next task
+  - Implementation phase reviews are skipped
+  - One final review runs after the implementation
   - Working implementation is produced
   - Tests pass
   - Proper git commits created

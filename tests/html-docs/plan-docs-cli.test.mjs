@@ -65,7 +65,9 @@ assert(generatedHtml.includes('../specs/2026-05-15-sample-spec-design.html#probl
 assert(generatedHtml.includes('Write the failing test for the markdown-first workflow.'));
 assert(generatedHtml.includes('href="#">unsafe link</a>'));
 assert(!generatedHtml.includes('href="javascript:alert(1)"'));
-assert(generatedHtml.includes('class="sp-review-checkpoint"'));
+assert(generatedHtml.includes('class="sp-verification-checkpoint"'));
+assert(generatedHtml.includes('Phase verification checkpoint:'));
+assert(generatedHtml.includes('tests, lint, and LSP/type checks'));
 assert(!generatedHtml.includes('{{PHASE_TITLE}}'));
 assert(!generatedHtml.includes('{{STEP_TITLE}}'));
 
@@ -252,8 +254,8 @@ const twoPhaseCreate = spawnSync(
 );
 assert.equal(twoPhaseCreate.status, 0, twoPhaseCreate.stderr || twoPhaseCreate.stdout);
 const twoPhaseHtml = readFileSync(twoPhaseHtmlPath, 'utf8');
-const invalidCheckpointPath = join(projectDir, 'two-phase-missing-review.html');
-const lastCheckpointStart = twoPhaseHtml.lastIndexOf('<div class="sp-review-checkpoint">');
+const invalidCheckpointPath = join(projectDir, 'two-phase-missing-verification.html');
+const lastCheckpointStart = twoPhaseHtml.lastIndexOf('<div class="sp-verification-checkpoint">');
 assert.notEqual(lastCheckpointStart, -1);
 const lastCheckpointEnd = twoPhaseHtml.indexOf('</div>', lastCheckpointStart);
 assert.notEqual(lastCheckpointEnd, -1);
@@ -271,7 +273,7 @@ const invalidCheckpointValidate = spawnSync(
   }
 );
 assert.notEqual(invalidCheckpointValidate.status, 0);
-assert((invalidCheckpointValidate.stderr + invalidCheckpointValidate.stdout).includes('Each phase should have exactly one review checkpoint'));
+assert((invalidCheckpointValidate.stderr + invalidCheckpointValidate.stdout).includes('Each phase should have exactly one verification checkpoint'));
 
 const invalidTocPath = join(projectDir, 'invalid-toc-plan.html');
 writeFileSync(

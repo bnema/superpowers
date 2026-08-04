@@ -2,8 +2,8 @@
 Plan complete and saved to <resolved-plan-path>.
 
 Two execution options:
-1. Subagent-Driven (this session) - I dispatch a fresh subagent per task, review between tasks, fast iteration within this conversation
-2. Parallel Session (separate) - Open a new Claude Code session with the execute-plan skill, batch execution with review checkpoints
+1. Subagent-Driven (this session) - I dispatch a fresh subagent per task, verify each task, and run one final review
+2. Parallel Session (separate) - Open a new Claude Code session with the execute-plan skill, batch execution with verification checkpoints
 
 Which approach do you want to use for implementation?
 

@@ -114,13 +114,13 @@ Start a new session in your chosen platform and ask for something that should tr
 
 3. **writing-plans / co-planning** - Activates with approved design. Saves a Simple Markdown implementation playbook by default; use Enriched HTML only when explicitly requested.
 
-4. **softassist** - Recommended after planning. The human remains the primary implementer. The agent reads the approved plan, proposes an ownership split, guides one step at a time, fetches docs, runs verification, reviews changes, and handles agreed mechanical chores when explicitly delegated.
+4. **softassist** - Recommended after planning. The human remains the primary implementer. The agent reads the approved plan, proposes an ownership split, guides one step at a time, fetches docs, runs verification, and handles agreed mechanical chores when explicitly delegated. One final implementation review runs after the work is verified.
 
-5. **delegated implementation** - Optional and explicit. If the human wants the agent to implement, the workflow can use `subagent-driven-development` or `executing-plans` with phase-based review gates. This is available, but not the default Softpowers path.
+5. **delegated implementation** - Optional and explicit. If the human wants the agent to implement, the workflow can use `subagent-driven-development` or `executing-plans` with green verification after each step and one final implementation review. This is available, but not the default Softpowers path.
 
 6. **test-driven-development** - Activates during structured implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests.
 
-7. **requesting-code-review** - Activates at phase checkpoints. Reviews against plan, reports issues by severity. Critical issues block progress.
+7. **requesting-code-review** - Activates once after implementation and final verification. Reviews the complete change by severity before completion or merge.
 
 8. **finishing-a-development-branch** - Activates when phases complete. Verifies tests, presents options (merge/PR/keep/discard), cleans up worktree.
 
@@ -140,14 +140,14 @@ Start a new session in your chosen platform and ask for something that should tr
 **Collaboration** 
 - **brainstorming** - Socratic co-design and design refinement; saves Markdown specs by default and reusable HTML specs on request
 - **writing-plans** - Detailed co-planning for human-led or delegated implementation; produces Markdown plans by default or HTML playbooks with phase/task/step navigation on request
-- **softassist** - Human-led implementation with agent guidance, review, verification, research, and explicitly delegated mechanical help
-- **executing-plans** - Delegated inline phase execution with checkpoints
+- **softassist** - Human-led implementation with agent guidance, verification, research, and one final implementation review
+- **executing-plans** - Delegated inline phase execution with verification checkpoints
 - **dispatching-parallel-agents** - Concurrent subagent workflows
-- **requesting-code-review** - Pre-review checklist
+- **requesting-code-review** - One final implementation review
 - **receiving-code-review** - Responding to feedback
 - **using-git-worktrees** - Parallel development branches
 - **finishing-a-development-branch** - Merge/PR decision workflow
-- **subagent-driven-development** - Optional delegated implementation with two-stage review at phase boundaries (spec compliance, then code quality)
+- **subagent-driven-development** - Optional delegated implementation with green verification after each step and one final implementation review
 
 **Meta**
 - **writing-skills** - Create new skills following best practices (includes testing methodology)

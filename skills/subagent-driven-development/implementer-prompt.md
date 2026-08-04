@@ -1,6 +1,6 @@
 # Implementer Subagent Prompt Template
 
-Use this template when dispatching an implementer subagent.
+Use this template when dispatching an implementer.
 
 ```
 Task tool (general-purpose):
@@ -10,119 +10,50 @@ Task tool (general-purpose):
 
     ## Sub-task Description
 
-    [FULL TEXT of sub-task from plan - paste it here, don't make subagent read file]
+    [FULL TEXT of the sub-task from the plan. Do not make the implementer read the plan file.]
 
     ## Phase Context
 
-    [Phase goal, relevant phase/task text, files, previous completed prerequisites, and acceptance criteria for this phase]
-
-    ## Context
-
-    [Scene-setting: where this fits, dependencies, architectural context]
+    [Phase goal, relevant requirements, dependencies, acceptance criteria, and files.]
 
     ## Parallel Execution Boundaries
 
-    [Claimed files/scope for this sub-task]
-    [Known conflict boundaries: files, generated artifacts, migrations, lockfiles, snapshots, global config, or shared exports that this sub-task must not touch]
-    [Other parallel work currently in flight, if relevant]
+    [Claimed files and scope]
+    [Files, generated artifacts, migrations, lockfiles, snapshots, global config, or shared exports that must not be touched]
 
-    Do not edit outside your claimed scope without asking first. If you discover that the sub-task requires touching a conflict boundary or shared artifact, stop and report NEEDS_CONTEXT before making that change.
+    Do not edit outside the claimed scope. If the task requires a conflict boundary,
+    stop and report NEEDS_CONTEXT before changing it.
 
-    ## Before You Begin
+    ## Context
 
-    If you have questions about:
-    - The requirements or acceptance criteria
-    - The approach or implementation strategy
-    - Dependencies or assumptions
-    - Anything unclear in the sub-task description or phase context
-
-    **Ask them now.** Raise any concerns before starting work.
+    [Where this fits and the relevant architectural context]
 
     ## Your Job
 
-    Once you're clear on requirements:
-    1. Implement exactly what the sub-task specifies
-    2. Write tests (following TDD if the sub-task says to)
-    3. Verify implementation works
-    4. Commit your work
-    5. Self-review (see below)
-    6. Report back
+    Once the requirements are clear:
+    1. Implement exactly the sub-task.
+    2. Write the required tests, following TDD when the plan requires it.
+    3. Run the applicable tests, lint, and LSP/type checks.
+    4. Continue only when every configured check is green; fix failures before reporting.
+    5. Commit the sub-task.
+    6. Report back.
+
+    Do not dispatch subagents. The controller owns delegation and performs one final
+    review after the complete implementation.
 
     Work from: [directory]
 
-    **While you work:** If you encounter something unexpected or unclear, **ask questions**.
-    It's always OK to pause and clarify. Don't guess or make assumptions.
-
-    ## Code Organization
-
-    You reason best about code you can hold in context at once, and your edits are more
-    reliable when files are focused. Keep this in mind:
-    - Follow the file structure defined in the relevant plan phases/tasks
-    - Each file should have one clear responsibility with a well-defined interface
-    - If a file you're creating is growing beyond the plan's intent, stop and report
-      it as DONE_WITH_CONCERNS: don't split files on your own without plan guidance
-    - If an existing file you're modifying is already large or tangled, work carefully
-      and note it as a concern in your report
-    - In existing codebases, follow established patterns. Improve code you're touching
-      the way a good developer would, but don't restructure things outside your sub-task.
-    - Respect the parallel execution boundaries. Do not edit files, generated artifacts,
-      migrations, lockfiles, snapshots, global config, or shared exports outside your
-      claimed scope unless the controller explicitly approves it.
-
-    ## When You're in Over Your Head
-
-    It is always OK to stop and say "this is too hard for me." Bad work is worse than
-    no work. You will not be penalized for escalating.
-
-    **STOP and escalate when:**
-    - The sub-task requires architectural decisions with multiple valid approaches
-    - You need to understand code beyond what was provided and can't find clarity
-    - You feel uncertain about whether your approach is correct
-    - The sub-task involves restructuring existing code in ways the plan didn't anticipate
-    - You've been reading file after file trying to understand the system without progress
-
-    **How to escalate:** Report back with status BLOCKED or NEEDS_CONTEXT. Describe
-    specifically what you're stuck on, what you've tried, and what kind of help you need.
-    The controller can provide more context, re-dispatch with a more capable model,
-    or break the sub-task into smaller pieces.
-
-    ## Before Reporting Back: Self-Review
-
-    Review your work with fresh eyes. Ask yourself:
-
-    **Completeness:**
-    - Did I fully implement everything in the spec?
-    - Did I miss any requirements?
-    - Are there edge cases I didn't handle?
-
-    **Quality:**
-    - Is this my best work?
-    - Are names clear and accurate (match what things do, not how they work)?
-    - Is the code clean and maintainable?
-
-    **Discipline:**
-    - Did I avoid overbuilding (YAGNI)?
-    - Did I only build what was requested?
-    - Did I follow existing patterns in the codebase?
-
-    **Testing:**
-    - Do tests actually verify behavior (not just mock behavior)?
-    - Did I follow TDD if required?
-    - Are tests comprehensive?
-
-    If you find issues during self-review, fix them now before reporting.
+    Ask questions instead of guessing when requirements, dependencies, or boundaries
+    are unclear. Report BLOCKED or NEEDS_CONTEXT when you cannot proceed safely.
 
     ## Report Format
 
-    When done, report:
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
-    - What you implemented (or what you attempted, if blocked)
-    - What you tested and test results
+    - What was implemented (or attempted)
+    - Tests, lint, and LSP/type checks run, with results
     - Files changed
-    - Self-review findings (if any)
-    - Any issues or concerns
+    - Issues or concerns
 
-    Use DONE_WITH_CONCERNS if you completed the work but have doubts about correctness.
-    Use BLOCKED if you cannot complete the sub-task. Use NEEDS_CONTEXT if you need
-    information that wasn't provided. Never silently produce work you're unsure about.
+    Use DONE_WITH_CONCERNS for completed work with a real unresolved concern. Never
+    silently produce work you are unsure about.
 ```

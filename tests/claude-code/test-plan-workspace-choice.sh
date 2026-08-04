@@ -77,10 +77,10 @@ fi
 
 echo ""
 echo "Test 7: execution skills require branch naming and dirty-tree warning..."
-if grep -q "Ask for the new branch name" "$EXECUTING_PLANS" && \
-   grep -q "working tree is dirty" "$EXECUTING_PLANS" && \
-   grep -q "Ask for the new branch name" "$SDD" && \
-   grep -q "working tree is dirty" "$SDD"; then
+if grep -qi "ask for the new branch name" "$EXECUTING_PLANS" && \
+   grep -qi "working tree is dirty" "$EXECUTING_PLANS" && \
+   grep -qi "ask for the new branch name" "$SDD" && \
+   grep -qi "working tree is dirty" "$SDD"; then
     echo "  [PASS] execution skills define new-branch safeguards"
 else
     echo "  [FAIL] execution skills are missing new-branch safeguards"
@@ -98,14 +98,16 @@ else
 fi
 
 echo ""
-echo "Test 9: execution docs require phase-level review gates instead of per-task review..."
-if grep -q 'Review gates happen at the end of each phase, not after every task/sub-task' "$WRITING_PLANS" && \
-   grep -q 'Review gates belong at the end of each phase, not after every task/sub-task' "$EXECUTING_PLANS" && \
-   grep -q 'Do not dispatch external reviewers after individual tasks or sub-tasks' "$ROOT_DIR/skills/requesting-code-review/SKILL.md" && \
-   grep -q 'dispatch external reviewers only after the whole phase is complete' "$SDD"; then
-    echo "  [PASS] execution docs emphasize phase-level review gates"
+echo "Test 9: execution docs use green verification checkpoints and one final review..."
+if grep -q 'tests, lint, and LSP/type checks' "$WRITING_PLANS" && \
+   grep -q 'tests, lint, and LSP/type checks' "$EXECUTING_PLANS" && \
+   grep -q 'tests, lint, and LSP/type checks' "$ROOT_DIR/skills/requesting-code-review/SKILL.md" && \
+   grep -q 'one final review' "$SDD" && \
+   ! grep -q 'two-stage review gate at the end of each phase' "$SDD" && \
+   ! grep -q 'Review gates belong at the end of each phase' "$EXECUTING_PLANS"; then
+    echo "  [PASS] execution docs advance on green verification and review once at the end"
 else
-    echo "  [FAIL] execution docs still allow per-task review spam"
+    echo "  [FAIL] execution docs still require implementation phase reviews"
     exit 1
 fi
 

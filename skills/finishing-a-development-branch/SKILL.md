@@ -246,7 +246,7 @@ git worktree remove <worktree-path>
 ## Integration
 
 **Called by:**
-- **subagent-driven-development** - After all phase review gates complete
+- **subagent-driven-development** - After final implementation review and verification
 - **executing-plans** (Step 4) - After all phases complete
 - **softassist** - After all phases are complete and verified
 

@@ -1,6 +1,6 @@
 # Code Review Agent
 
-You are reviewing code changes for production readiness.
+You are performing the one final implementation review for production readiness. Review the complete change, not an individual task or phase.
 
 **Your task:**
 1. Review {WHAT_WAS_IMPLEMENTED}
@@ -103,6 +103,7 @@ git diff {BASE_SHA}..{HEAD_SHA}
 - Give clear verdict
 
 **DON'T:**
+- Dispatch another reviewer or start a review loop
 - Say "looks good" without checking
 - Mark nitpicks as Critical
 - Give feedback on code you didn't review

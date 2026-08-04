@@ -1,122 +1,61 @@
 ---
 name: requesting-code-review
-description: Use when completing phases, implementing major features, or before merging to verify work meets requirements
+description: Use when all implementation work and verification are complete and the whole change needs one final review before completion or merge
 ---
 
 # Requesting Code Review
 
-Dispatch softpowers:code-reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation: never your session's history. This keeps the reviewer focused on the work product, not your thought process, and preserves your own context for continued work.
+Run one final external review over the complete implementation. Do not dispatch implementation reviewers after individual tasks, steps, or phases.
 
-**Core principle:** Review at phase gates before issues cascade. Run the review only after every task in the phase and its verification are complete. Do not dispatch external reviewers after individual tasks or sub-tasks. Run spec compliance first; only then run simplification/code-quality review.
+## When to request it
 
-## When to Request Review
+Request the review only after:
 
-**Mandatory:**
-- At the end of each phase in delegated implementation workflows
-- After completing major feature
-- Before merge to main
+- all planned implementation work is complete
+- applicable tests, lint, and LSP/type checks are green
+- final verification has been run
+- the complete diff is ready to assess
 
-Do not request external code review after every individual task/sub-task. Only a task explicitly defined as the entire phase may trigger the phase gate.
+This is mandatory before branch completion or merge. It is not a phase checkpoint.
 
-**Optional but valuable:**
-- When stuck (fresh perspective)
-- Before refactoring (baseline check)
-- After fixing complex bug
+## How to request it
 
-## How to Request
+Provide the reviewer with:
 
-**1. Get git SHAs:**
-```bash
-BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
-HEAD_SHA=$(git rev-parse HEAD)
-```
+- `WHAT_WAS_IMPLEMENTED` — the complete change
+- `PLAN_OR_REQUIREMENTS` — the requirements or approved plan
+- `BASE_SHA` — the commit before implementation
+- `HEAD_SHA` — the final verified commit
+- `DESCRIPTION` — a concise summary
 
-**2. Dispatch code-reviewer subagent:**
+Use the template at `requesting-code-review/code-reviewer.md` and dispatch one `softpowers:code-reviewer` reviewer.
 
-Use Task tool with softpowers:code-reviewer type, fill template at `code-reviewer.md`
+The reviewer checks requirements, correctness, tests, security, maintainability, reuse, efficiency, and unnecessary complexity in one pass. It must inspect the actual diff rather than trust implementation reports.
 
-**Placeholders:**
-- `{WHAT_WAS_IMPLEMENTED}` - What you just built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
-- `{DESCRIPTION}` - Brief summary
+## Acting on findings
 
-**3. Act on feedback:**
-- Fix Critical issues immediately
-- Fix Important issues before proceeding
-- Note Minor issues for later
-- Push back if reviewer is wrong (with reasoning)
+- Fix confirmed Critical and Important findings.
+- Rerun the applicable tests, lint, and LSP/type checks after fixes.
+- Do not automatically dispatch another reviewer. Re-review only when the human explicitly requests it.
+- If a finding is invalid, record the technical reason and supporting evidence.
 
-## Example
+## Review scope
 
-`<resolved-plan-path>` means the actual plan location after resolving `$PROJECTS_DOCS_PATH`, if configured.
+The review covers the whole implementation, not a task or phase. Check:
 
-```
-[Just completed Phase 2: Verification and repair]
+- requirements and scope discipline
+- correctness, error paths, security, and performance
+- reuse, unnecessary abstraction, duplication, and file growth
+- tests and integration behavior
+- documentation and compatibility implications
 
-You: Let me request code review before proceeding to the next phase.
+## Red flags
 
-BASE_SHA=$(git log --oneline | grep "Phase 1" | head -1 | awk '{print $1}')
-HEAD_SHA=$(git rev-parse HEAD)
+Never:
 
-[Dispatch softpowers:code-reviewer subagent]
-  WHAT_WAS_IMPLEMENTED: Verification and repair functions for conversation index
-  PLAN_OR_REQUIREMENTS: Phase 2 from <resolved-plan-path>
-  BASE_SHA: a7981ec
-  HEAD_SHA: 3df7661
-  DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
-
-[Subagent returns]:
-  Strengths: Clean architecture, real tests
-  Issues:
-    Important: Missing progress indicators
-    Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
-
-You: [Fix progress indicators]
-[Continue to Phase 3]
-```
-
-## Simplification Review
-
-Use this as the standard code-quality review rubric after spec compliance passes and verification is green.
-
-**Default:** one reviewer checks all three lenses:
-- **Reuse:** existing utilities/helpers/patterns that should replace new code; duplicated functionality; hand-rolled string/path/env/type-guard logic.
-- **Quality:** redundant state, parameter sprawl, copy-paste variation, leaky abstractions, stringly typed code, unnecessary wrappers, comments that explain WHAT or narrate the task instead of non-obvious WHY.
-- **Efficiency:** redundant work, missed safe concurrency, hot-path bloat, recurring no-op updates, TOCTOU existence checks, leaks/unbounded data, overly broad reads/loads.
-
-**Escalate to parallel focused reviewers** for large diffs, risky refactors, performance-sensitive work, or final pre-merge review: dispatch reuse, quality, and efficiency reviewers concurrently against the same git range, then aggregate findings.
-
-## Integration with Workflows
-
-**Subagent-Driven Development:**
-- Review after each complete phase, not after each task/sub-task
-- First run phase spec compliance review
-- Then run simplification/code-quality review only after spec compliance passes and phase verification is green
-- Catch issues before they compound across dependent work
-- Fix before unblocking the next phase
-
-**Executing Plans:**
-- Review at each complete phase checkpoint, not after every task/sub-task
-- Get feedback, apply, re-run phase verification, and continue
-
-**Ad-Hoc Development:**
-- Review before merge
-- Review when stuck
-
-## Red Flags
-
-**Never:**
-- Skip review because "it's simple"
-- Ignore Critical issues
-- Proceed with unfixed Important issues
-- Argue with valid technical feedback
-
-**If reviewer wrong:**
-- Push back with technical reasoning
-- Show code/tests that prove it works
-- Request clarification
-
-See template at: requesting-code-review/code-reviewer.md
+- review after every task or phase
+- run a spec-compliance reviewer and a separate quality reviewer
+- fan out multiple reviewers for the normal final pass
+- skip verification because the change looks simple
+- treat a reviewer report as proof without checking the code
+- claim completion without fresh verification

@@ -601,7 +601,7 @@ function validatePlanSpecReferences({ plan, specHtml }) {
 
 function renderPhase(phase, specRelativePath) {
   const tasksHtml = phase.tasks.map((task) => renderTask(task, specRelativePath)).join('\n');
-  return `<section id="${escapeAttribute(phase.id)}" class="sp-phase" data-phase-id="${escapeAttribute(phase.dataPhaseId)}">\n    <header class="sp-phase-header">\n      <h2>${formatInline(phase.displayTitle)}</h2>\n      <p class="sp-phase-goal">${formatInline(phase.goal)}</p>${renderFilesBlock(phase.files)}\n    </header>\n${tasksHtml}\n    <div class="sp-review-checkpoint">\n      <p><strong>Phase review checkpoint:</strong></p>\n      <ul>\n        <li>Spec compliance review for the full phase</li>\n        <li>Code quality review for the full phase, only after spec compliance passes</li>\n      </ul>\n    </div>\n  </section>`;
+  return `<section id="${escapeAttribute(phase.id)}" class="sp-phase" data-phase-id="${escapeAttribute(phase.dataPhaseId)}">\n    <header class="sp-phase-header">\n      <h2>${formatInline(phase.displayTitle)}</h2>\n      <p class="sp-phase-goal">${formatInline(phase.goal)}</p>${renderFilesBlock(phase.files)}\n    </header>\n${tasksHtml}\n    <div class="sp-verification-checkpoint">\n      <p><strong>Phase verification checkpoint:</strong></p>\n      <ul>\n        <li>Run the applicable tests, lint, and LSP/type checks</li>\n        <li>Continue only when every configured check is green</li>\n      </ul>\n    </div>\n  </section>`;
 }
 
 function preparePlan(plan, { specPath, outPath }) {
@@ -753,11 +753,11 @@ export function validatePlanHtmlDocument({ html, filePath, projectDir, repoName,
     }
   }
 
-  const reviewCheckpointCount = (html.match(/class="sp-review-checkpoint"/g) || []).length;
-  if (!reviewCheckpointCount) {
-    errors.push('Each plan should include a phase review checkpoint block.');
-  } else if (phaseIds.length && reviewCheckpointCount !== phaseIds.length) {
-    errors.push(`Each phase should have exactly one review checkpoint. Found ${reviewCheckpointCount} checkpoint(s) for ${phaseIds.length} phase(s).`);
+  const verificationCheckpointCount = (html.match(/class="sp-verification-checkpoint"/g) || []).length;
+  if (!verificationCheckpointCount) {
+    errors.push('Each plan should include a phase verification checkpoint block.');
+  } else if (phaseIds.length && verificationCheckpointCount !== phaseIds.length) {
+    errors.push(`Each phase should have exactly one verification checkpoint. Found ${verificationCheckpointCount} checkpoint(s) for ${phaseIds.length} phase(s).`);
   }
 
   if (!skipPathCheck) {

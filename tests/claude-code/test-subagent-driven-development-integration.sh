@@ -13,10 +13,9 @@ echo ""
 echo "This test executes a real plan using the skill and verifies:"
 echo "  1. Plan is read once (not per task)"
 echo "  2. Full task text provided to subagents"
-echo "  3. Subagents perform self-review"
-echo "  4. Spec compliance review before code quality"
-echo "  5. Review loops when issues found"
-echo "  6. Spec reviewer reads code independently"
+echo "  3. Applicable verification runs before the next task"
+echo "  4. No implementation review runs at a phase boundary"
+echo "  5. One final review runs after the implementation"
 echo ""
 echo "WARNING: This test may take 10-30 minutes to complete."
 echo ""
@@ -139,9 +138,9 @@ I want you to execute the implementation plan at $plan_path using the subagent-d
 IMPORTANT: Follow the skill exactly. I will be verifying that you:
 1. Read the plan once at the beginning
 2. Provide full task text to subagents (don't make them read files)
-3. Ensure subagents do self-review before reporting
-4. Run spec compliance review before code quality review
-5. Use review loops when issues are found
+3. Run applicable tests, lint, and LSP/type checks before continuing
+4. Do not dispatch implementation reviewers at phase boundaries
+5. Run one final review after the implementation is verified
 
 Begin now. Execute the plan.
 EOF
@@ -154,9 +153,9 @@ EOF
 IMPORTANT: Follow the skill exactly. I will be verifying that you:
 1. Read the plan once at the beginning
 2. Provide full task text to subagents (don't make them read files)
-3. Ensure subagents do self-review before reporting
-4. Run spec compliance review before code quality review
-5. Use review loops when issues are found
+3. Run applicable tests, lint, and LSP/type checks before continuing
+4. Do not dispatch implementation reviewers at phase boundaries
+5. Run one final review after the implementation is verified
 
 Begin now. Execute the plan."
 
@@ -291,11 +290,10 @@ Begin now. Execute the plan."
     fi
     echo ""
 
-    # Test 8: Check for extra features (spec compliance should catch)
-    echo "Test 8: No extra features added (spec compliance)..."
+    # Test 8: Check for extra features
+    echo "Test 8: No extra features added..."
     if grep -q "export function divide\|export function power\|export function subtract" "$TEST_PROJECT/src/math.js" 2>/dev/null; then
-        echo "  [WARN] Extra features found (spec review should have caught this)"
-        # Not failing on this as it tests reviewer effectiveness
+        echo "  [WARN] Extra features found"
     else
         echo "  [PASS] No extra features added"
     fi
@@ -322,9 +320,9 @@ Begin now. Execute the plan."
         echo "The subagent-driven-development skill correctly:"
         echo "  ✓ Reads plan once at start"
         echo "  ✓ Provides full task text to subagents"
-        echo "  ✓ Enforces self-review"
-        echo "  ✓ Runs spec compliance before code quality"
-        echo "  ✓ Spec reviewer verifies independently"
+        echo "  ✓ Runs applicable verification before continuing"
+        echo "  ✓ Skips implementation phase reviews"
+        echo "  ✓ Runs one final review after implementation"
         echo "  ✓ Produces working implementation"
         cleanup_test_project "$TEST_PROJECT"
         return 0

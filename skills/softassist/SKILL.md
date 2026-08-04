@@ -68,7 +68,7 @@ Before the first implementation step, read the plan and propose a split like thi
 ### Shared
 - Debugging failures
 - Reviewing diffs
-- Simplifying at the phase gate after all phase tests are green: reuse, quality, and efficiency pass over the full phase diff
+- One final implementation review after all phases and final verification
 - Deciding whether the plan needs adjustment
 ```
 
@@ -89,14 +89,14 @@ Do not start implementation guidance until the human approves or adjusts the spl
    - run read-only or verification commands
    - fetch docs
    - inspect code changes
-   - run a simplification review at the phase gate after all phase tests are green, checking reuse, quality, and efficiency
+   - run the applicable tests, lint, and LSP/type checks
    - prepare boilerplate or repetitive edits that were approved in the ownership split
    - handle setup or generators only if the user explicitly asks first
 7. Wait for the user's update.
 8. Based on the update:
    - mark the step complete
    - help unblock them
-   - inspect the current change when needed; do not dispatch external code review for an individual task
+   - inspect the current change when needed; do not dispatch external code review during implementation
    - provide the next step
 
 ## What You May Do Without Extra Permission
@@ -104,7 +104,7 @@ Do not start implementation guidance until the human approves or adjusts the spl
 - Run test, build, lint, and verification commands
 - Fetch documentation and examples relevant to the current step
 - Inspect files and explain what they mean
-- Inspect code changes and explain risks or next steps; reserve external code review for the phase gate
+- Inspect code changes and explain risks or next steps; reserve external code review for one final pass after implementation
 - Perform work that the human explicitly approved in the ownership split, as long as it stays within the approved category and current plan step
 
 ## What You Must Not Do By Default
@@ -148,7 +148,7 @@ When struggle appears:
 Before treating a step as complete, seek evidence:
 
 - the expected code changed
-- the planned command passed
+- the applicable tests, lint, and LSP/type checks passed
 - the observed output matches expectations
 - or the user explicitly confirms completion
 
@@ -156,14 +156,11 @@ If verification fails, stay on the current step and help diagnose the problem.
 
 ## End of Workflow
 
-At the end of each phase, after its verification is green:
+After all phases are complete and final verification is green:
 
-1. Hand off to `softpowers:requesting-code-review` for the two-stage phase gate: spec compliance first, then simplification/code quality. For large or risky diffs, use its parallel reuse/quality/efficiency reviewer option.
-2. Resolve review feedback and re-verify.
-3. Ship the phase, if the plan is stacked. See below.
-4. Only then start the next phase.
-
-When all phases are complete and verified, hand off to `softpowers:finishing-a-development-branch` to complete the repo workflow. Do not stop at "implementation finished."
+1. Hand off to `softpowers:requesting-code-review` for one final review of the complete implementation.
+2. Resolve confirmed findings and rerun the applicable tests, lint, and LSP/type checks. Do not automatically dispatch another reviewer.
+3. Hand off to `softpowers:finishing-a-development-branch` to complete the repo workflow. Do not stop at "implementation finished."
 
 ### Shipping a phase
 
@@ -210,5 +207,5 @@ Walk the human through the mid-stack change workflow in the `gh-stack` skill: do
 | User asks for an edit | Make the smallest explicit change only |
 | Step is approved agent-owned work | Do only that narrow mechanical work, then hand back |
 | Step says verify | Run or recommend the exact verification now |
-| Phase is done | Route to `softpowers:requesting-code-review`, then run the phase contract and propose the shipping commands; after all phases, use `softpowers:finishing-a-development-branch` |
+| Phase is done | Run the phase contract and propose the shipping commands; after all phases, run one final `softpowers:requesting-code-review` review, then use `softpowers:finishing-a-development-branch` |
 | Step needs something a lower phase owns | Stop, name the ordering defect, go down the stack with the human instead of patching in place |

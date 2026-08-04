@@ -7,7 +7,7 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write comprehensive implementation plans for human-led implementation with agent assistance. Organize the work into phases, each containing bite-sized sub-tasks. Document everything the developer needs to know: which files to touch for each phase and sub-task, code shape, testing strategy, docs they might need to check, how to verify the result, and which pieces are safe to delegate. DRY. YAGNI. KISS. TDD. Frequent commits. Plan nothing the spec didn't ask for, and order the phases so each one ships as its own reviewable pull request.
+Write comprehensive implementation plans for human-led implementation with agent assistance. Organize the work into phases, each containing bite-sized sub-tasks. Document everything the developer needs to know: which files to touch for each phase and sub-task, code shape, testing strategy, docs they might need to check, how to verify the result, and which pieces are safe to delegate. DRY. YAGNI. KISS. TDD. Frequent commits. Plan nothing the spec didn't ask for, and order the phases so each one ships as its own coherent pull request.
 
 Assume the human is a skilled developer, but may know almost nothing about our toolset or problem domain. Assume they want to preserve their mental model of the system by staying close to the important implementation work.
 
@@ -62,7 +62,7 @@ A step that says "add a provider registry" gets built exactly as written, so thi
 | "The spec doesn't mention it, but obviously we need..." | Then it belongs in the spec. Go add it there, or drop it. |
 | "Also refactor X while we're in that file" | Only if the change is blocked without it. Otherwise, separate plan. |
 | "Add caching / retries / a queue here" | Only with a stated requirement or a measured problem. |
-| "More phases means more thorough" | Phases create review checkpoints. They don't make the plan look complete. |
+| "More phases means more thorough" | Phases create verification checkpoints. They don't make the plan look complete. |
 
 Before finalizing, run a subtraction pass: for each step, ask what breaks if you remove it. If nothing a spec requirement asks for breaks, remove it.
 
@@ -75,7 +75,7 @@ Before defining phases and sub-tasks, map out which files will be created or mod
 - Files that change together should live together. Split by responsibility, not by technical layer.
 - In existing codebases, follow established patterns. If the codebase uses large files, don't unilaterally restructure - but if a file you're modifying has grown unwieldy, including a split in the plan is reasonable.
 
-This structure informs the phase decomposition. Each phase should produce a coherent, reviewable outcome; each sub-task should be small enough to track as a concrete checklist item. Reviews are phase gates: checklist tasks are marked complete as work progresses, and external spec/code reviews happen after the whole phase is complete.
+This structure informs the phase decomposition. Each phase should produce a coherent, verifiable outcome; each sub-task should be small enough to track as a concrete checklist item. Tasks are marked complete as work progresses, and the applicable tests, lint, and LSP/type checks run before the next step.
 
 ## Stack Layers: Every Phase Is a Pull Request
 
@@ -124,7 +124,7 @@ If the work genuinely cannot be ordered into independent layers, say so in the p
 
 ## Phase Structure
 
-Plans MUST be organized as 3-7 phases unless the work is tiny. Each phase should deliver a coherent implementation outcome. Put the two-stage review checkpoint at the end of the phase, after all sub-tasks in that phase are complete. The phase review checkpoint is not a sub-task and should not be assigned to an implementer subagent.
+Plans MUST be organized as 3-7 phases unless the work is tiny. Each phase should deliver a coherent implementation outcome and end with a verification contract after all sub-tasks are complete. The contract is not a sub-task and should not be assigned to an implementer subagent.
 
 Inside each sub-task, keep steps concrete and short:
 - Write the failing test
@@ -208,9 +208,9 @@ When the user explicitly requests `Enriched HTML`, the final plan is an HTML doc
 - Each task renders to `<article id="task-N" class="sp-task" data-task-id="task-N">`
 - Each step renders to `<li id="step-N" class="sp-step" data-step-id="step-N" data-step-kind="...">`
 - Use `data-file`, `data-lines`, and `data-command` metadata whenever they are available
-- Include the phase review checkpoint after all tasks in the phase
+- Include the phase verification checkpoint after all tasks in the phase
 
-**For Softpowers sessions:** Recommended implementation mode: use `softassist` so the human remains the primary implementer while the agent guides, verifies, reviews, researches, and handles explicitly delegated mechanical work. If the human explicitly chooses delegated implementation, use `subagent-driven-development` or `executing-plans` phase-by-phase.
+**For Softpowers sessions:** Recommended implementation mode: use `softassist` so the human remains the primary implementer while the agent guides, verifies, researches, and handles explicitly delegated mechanical work. If the human explicitly chooses delegated implementation, use `subagent-driven-development` or `executing-plans` with green verification after each step and one final implementation review.
 
 ## No Placeholders
 
@@ -229,10 +229,10 @@ Every sub-task and step must contain the actual content an engineer needs. These
 - Exact commands with expected output
 - DRY, YAGNI, KISS, TDD, frequent commits
 - Every step traces to a spec requirement, or it doesn't belong in the plan
-- Phase boundaries should be meaningful review checkpoints, not arbitrary batches
+- Phase boundaries should be meaningful verification checkpoints, not arbitrary batches
 - Phases are ordered by dependency and ship as one stacked PR each, decided while ordering the phases
 - No phase uses anything a later phase introduces
-- Review gates happen at the end of each phase, not after every task/sub-task
+- Run the applicable tests, lint, and LSP/type checks before moving to the next step; perform one implementation review after all phases
 
 ## Self-Review
 
@@ -295,7 +295,7 @@ After saving the final plan, offer execution choice:
 
 **1. Softassist (recommended)** - You remain the primary implementer. I guide one step at a time, propose an ownership split, fetch docs, review changes, run verification, and handle explicitly delegated mechanical chores.
 
-**2. Delegated implementation** - I implement the plan using subagents when available, or inline phase execution otherwise, with review gates at the end of each phase.
+**2. Delegated implementation** - I implement the plan using subagents when available, or inline phase execution otherwise, with green verification after each step and one final implementation review.
 
 **3. Pause at planning** - Stop here; you can use the spec and plan later.
 
@@ -311,7 +311,7 @@ After saving the final plan, offer execution choice:
 **If Delegated implementation chosen:**
 - Prefer `subagent-driven-development` when subagents are available
 - Use `executing-plans` as the fallback when subagents are unavailable or when the human explicitly chooses inline execution
-- Run phase execution with checkpoints for review
+- Run phase execution with tests, lint, and LSP/type checks before continuing
 
 **If Delegated implementation is chosen:**
 - Ask one more workspace question before implementation starts.
